@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kairo_bg_top">#FF090B10</color>
+    <color name="kairo_bg_bottom">#FF0E1118</color>
+    <color name="kairo_ice_cyan">#FF38BDF8</color>
+    <color name="ic_launcher_background">#FF0B0F16</color>
+</resources>

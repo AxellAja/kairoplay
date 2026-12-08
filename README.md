@@ -1,0 +1,74 @@
+# KairoPlay — Aplikasi Anime Liquid Glass (Android)
+
+Kotlin + Jetpack Compose (Material 3) + Media3 ExoPlayer + Retrofit/OkHttp + Room + DataStore.
+**Tanpa iklan pop-up**: tidak ada WebView, tidak ada SDK iklan; video diputar langsung oleh ExoPlayer.
+
+## Fitur
+- 4 tab: **Sedang Tayang** (`/seasons/now`), **Terpopuler** (`/top/anime`), **Watchlist**, **Riwayat** (Jikan API v4).
+- Pencarian langsung (debounce 450 ms) + filter cepat (Semua / TV / Movie / OVA / ONA).
+- Grid poster kaca: poster, judul, skor, jumlah episode/status, penanda watchlist & riwayat.
+- Halaman detail: poster, skor, status, genre, sinopsis, daftar episode, tombol **Lanjutkan Episode X**.
+- Riwayat & watchlist tersimpan lokal (Room) — bertahan setelah aplikasi ditutup; posisi putar per episode tersimpan.
+- Pemutar Media3: HLS (.m3u8) & .mp4, play/pause, seek, ±10 detik (ketuk dua kali kiri/kanan), volume,
+  kecepatan 0.5x–2x, fullscreen landscape, URL manual.
+- `StreamProvider` terpisah: `resolveEpisodeStream(animeTitle, episodeNumber)` + stream cadangan + penanganan error/loading.
+
+## Cara build di Android Studio
+1. Pasang **Android Studio Ladybug (2024.2.1)** atau lebih baru (JDK 17 sudah termasuk).
+2. `File > Open` → pilih folder `KairoPlay`. Tunggu *Gradle Sync* selesai (butuh internet untuk mengunduh dependensi).
+   Jika Android Studio menawarkan *Update Gradle/AGP*, pilih **Don't remind / Skip** agar versi tetap sesuai.
+3. Jalankan di emulator/HP: pilih perangkat → tombol **Run ▶**.
+4. Membuat APK:
+   - Menu `Build > Build Bundle(s) / APK(s) > Build APK(s)`.
+   - Hasil: `app/build/outputs/apk/debug/app-debug.apk` (klik *locate* pada notifikasi yang muncul).
+   - Via terminal: `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`).
+   - Build *release* memakai debug-signing agar langsung bisa dipasang: `./gradlew assembleRelease`
+     → `app/build/outputs/apk/release/app-release.apk`. Untuk rilis publik, buat keystore sendiri.
+
+## Sumber stream (penting)
+Jikan hanya menyediakan **metadata** (judul, poster, skor, daftar episode), bukan video. Aplikasi ini tidak
+menyertakan scraper situs bajakan. Video diputar lewat `StreamSource` yang bisa diganti:
+
+| Sumber | Keterangan |
+| --- | --- |
+| `TemplateStreamSource` | Template URL milik Anda, mis. `https://server-anda.com/{title}/{episode}.m3u8`. Placeholder: `{title}`, `{slug}`, `{episode}`, `{episode2}` (2 digit). Diatur di halaman Detail → kartu *Sumber stream saya*. |
+| URL manual | Tempel URL `.m3u8` / `.mp4` di halaman Detail (*Uji stream manual*) atau di panel bawah pemutar. |
+| `DemoStreamSource` | Stream demo publik (Big Buck Bunny, dll.) sebagai cadangan agar pemutar selalu bisa diuji. |
+
+Menambah sumber sendiri: implementasikan `StreamSource` (`data/stream/StreamProvider.kt`) dan daftarkan di
+`di/AppContainer.kt` pada `StreamProvider(listOf(...))`. Pastikan Anda berhak memutar konten dari sumber tersebut.
+
+## Struktur proyek
+```
+KairoPlay/
+├── settings.gradle.kts · build.gradle.kts · gradle.properties · gradlew(.bat) · gradle/wrapper/
+└── app/
+    ├── build.gradle.kts · proguard-rules.pro
+    └── src/main/
+        ├── AndroidManifest.xml            (izin INTERNET)
+        ├── res/                           (tema gelap, ikon adaptif, warna, string)
+        └── java/com/kairoplay/app/
+            ├── KairoPlayApp.kt · MainActivity.kt
+            ├── di/AppContainer.kt         (dependensi manual, tanpa Hilt)
+            ├── data/
+            │   ├── remote/                (JikanApi, DTO, NetworkModule)
+            │   ├── local/                 (Room: watchlist, riwayat, progres; DataStore: pengaturan)
+            │   ├── model/                 (model domain + mapper)
+            │   ├── repository/            (AnimeRepository, LibraryRepository)
+            │   └── stream/                (StreamProvider, StreamSources)
+            ├── ui/
+            │   ├── theme/                 (warna, tipografi, ikon, tema)
+            │   ├── components/            (GlassSurface, kontrol kaca, Aurora, AnimeCard, dll.)
+            │   ├── main/                  (MainScreen, bottom bar, grid, Watchlist, Riwayat)
+            │   ├── detail/                (DetailScreen, DetailViewModel, bagian-bagian detail)
+            │   ├── player/                (PlayerScreen, kontrol overlay, panel info, PlayerViewModel)
+            │   └── navigation/KairoNavHost.kt
+            └── util/Formatters.kt
+```
+
+## Catatan teknis
+- Efek kaca nyata (blur latar) memakai library **Haze** (`dev.chrisbanes.haze:haze:1.1.1`) pada header, bottom bar,
+  dan tombol melayang; elemen di dalam daftar memakai kaca tanpa blur (fill + kilau + border specular) agar tetap ringan.
+- Semua ikon ada di `ui/theme/KairoIcons.kt` — jika ada nama ikon yang tidak ditemukan, cukup ganti di satu file itu.
+- Jikan dibatasi ±3 permintaan/detik; repository otomatis mengulang saat 429/5xx. Hasil duplikat dibuang (`distinctBy malId`).
+- `usesCleartextTraffic=true` agar URL stream `http://` milik Anda tetap bisa diputar. Hapus jika hanya memakai HTTPS.

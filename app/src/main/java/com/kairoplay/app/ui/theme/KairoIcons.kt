@@ -1,0 +1,74 @@
+package com.kairoplay.app.ui.theme
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/**
+ * Semua ikon aplikasi dikumpulkan di satu tempat (material-icons-extended, varian Rounded)
+ * agar mudah diganti jika Anda ingin set ikon lain.
+ */
+object KairoIcons {
+    val Now: ImageVector = Icons.Rounded.LiveTv
+    val Top: ImageVector = Icons.Rounded.EmojiEvents
+    val Watchlist: ImageVector = Icons.Rounded.Bookmark
+    val WatchlistOutline: ImageVector = Icons.Rounded.BookmarkBorder
+    val History: ImageVector = Icons.Rounded.History
+
+    val Search: ImageVector = Icons.Rounded.Search
+    val Close: ImageVector = Icons.Rounded.Close
+    val Back: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack
+    val Retry: ImageVector = Icons.Rounded.Refresh
+    val Link: ImageVector = Icons.Rounded.Link
+    val Tune: ImageVector = Icons.Rounded.Tune
+    val ExpandMore: ImageVector = Icons.Rounded.ExpandMore
+    val ClearAll: ImageVector = Icons.Rounded.DeleteSweep
+
+    val Star: ImageVector = Icons.Rounded.Star
+    val Movie: ImageVector = Icons.Rounded.Movie
+    val Check: ImageVector = Icons.Rounded.Check
+    val CheckCircle: ImageVector = Icons.Rounded.CheckCircle
+    val Error: ImageVector = Icons.Rounded.ErrorOutline
+    val Offline: ImageVector = Icons.Rounded.CloudOff
+
+    val Play: ImageVector = Icons.Rounded.PlayArrow
+    val Pause: ImageVector = Icons.Rounded.Pause
+    val Replay10: ImageVector = Icons.Rounded.Replay10
+    val Forward10: ImageVector = Icons.Rounded.Forward10
+    val SkipNext: ImageVector = Icons.Rounded.SkipNext
+    val SkipPrevious: ImageVector = Icons.Rounded.SkipPrevious
+    val Fullscreen: ImageVector = Icons.Rounded.Fullscreen
+    val FullscreenExit: ImageVector = Icons.Rounded.FullscreenExit
+    val Speed: ImageVector = Icons.Rounded.Speed
+    val VolumeUp: ImageVector = Icons.Rounded.VolumeUp
+    val VolumeOff: ImageVector = Icons.Rounded.VolumeOff
+}
