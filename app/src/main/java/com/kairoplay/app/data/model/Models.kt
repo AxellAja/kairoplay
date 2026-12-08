@@ -79,3 +79,66 @@ data class EpisodeProgress(
     val durationMs: Long,
     val completed: Boolean,
 )
+
+/** Anime yang di-subscribe untuk notifikasi episode baru. */
+data class Subscription(
+    val malId: Int,
+    val title: String,
+    val imageUrl: String?,
+    val knownEpisodes: Int,
+    val subscribedAt: Long,
+)
+
+/**
+ * Statistik profil yang dihitung lokal dari riwayat tontonan.
+ * XP = 1 per menit ditonton + 20 per episode selesai. Kebutuhan XP kumulatif level L = 50 * L * (L - 1).
+ */
+data class ProfileStats(
+    val completedEpisodes: Int,
+    val watchedTitles: Int,
+    val watchedMs: Long,
+    val watchlistCount: Int,
+    val subscriptionCount: Int,
+) {
+    val watchedMinutes: Long
+        get() = watchedMs / 60_000L
+
+    val watchedHoursLabel: String
+        get() = String.format(Locale.US, "%.1f", watchedMs / 3_600_000.0)
+
+    val xp: Long
+        get() = watchedMinutes + completedEpisodes * XP_PER_EPISODE
+
+    val level: Int
+        get() {
+            var current = 1
+            while (xpAtLevel(current + 1) <= xp) current++
+            return current
+        }
+
+    /** XP yang sudah terkumpul di dalam level saat ini. */
+    val xpIntoLevel: Long
+        get() = xp - xpAtLevel(level)
+
+    /** Total XP yang dibutuhkan untuk menaikkan level saat ini ke level berikutnya. */
+    val xpForNextLevel: Long
+        get() = xpAtLevel(level + 1) - xpAtLevel(level)
+
+    val levelProgress: Float
+        get() = (xpIntoLevel.toFloat() / xpForNextLevel.toFloat()).coerceIn(0f, 1f)
+
+    val rank: String
+        get() = when {
+            level < 3 -> "Pemula"
+            level < 6 -> "Penonton"
+            level < 10 -> "Otaku"
+            level < 15 -> "Senpai"
+            else -> "Legenda"
+        }
+
+    private companion object {
+        const val XP_PER_EPISODE = 20L
+
+        fun xpAtLevel(level: Int): Long = 50L * level * (level - 1)
+    }
+}

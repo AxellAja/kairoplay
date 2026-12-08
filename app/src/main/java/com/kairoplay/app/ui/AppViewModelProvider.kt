@@ -11,6 +11,8 @@ import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.main.HistoryViewModel
 import com.kairoplay.app.ui.main.WatchlistViewModel
 import com.kairoplay.app.ui.player.PlayerViewModel
+import com.kairoplay.app.ui.profile.ProfileViewModel
+import com.kairoplay.app.ui.schedule.ScheduleViewModel
 
 /** Satu factory untuk semua ViewModel; dependensi diambil dari AppContainer milik Application. */
 object AppViewModelProvider {
@@ -34,7 +36,20 @@ object AppViewModelProvider {
                 library = container.libraryRepository,
                 settings = container.settings,
                 streamProvider = container.streamProvider,
+                subscriptions = container.subscriptionRepository,
             )
+        }
+        initializer {
+            val container = kairoApp().container
+            ProfileViewModel(
+                profile = container.profileRepository,
+                library = container.libraryRepository,
+                subscriptionRepository = container.subscriptionRepository,
+            )
+        }
+        initializer {
+            val container = kairoApp().container
+            ScheduleViewModel(container.animeRepository, container.libraryRepository)
         }
         initializer {
             val container = kairoApp().container

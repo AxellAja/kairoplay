@@ -2,6 +2,7 @@ package com.kairoplay.app.data.model
 
 import com.kairoplay.app.data.local.AnimeHistoryEntity
 import com.kairoplay.app.data.local.EpisodeProgressEntity
+import com.kairoplay.app.data.local.SubscriptionEntity
 import com.kairoplay.app.data.local.WatchlistEntity
 import com.kairoplay.app.data.remote.AnimeDto
 import com.kairoplay.app.data.remote.JikanListResponse
@@ -73,4 +74,12 @@ fun EpisodeProgressEntity.toDomain(): EpisodeProgress = EpisodeProgress(
     positionMs = positionMs,
     durationMs = durationMs,
     completed = completed,
+)
+
+fun SubscriptionEntity.toDomain(): Subscription = Subscription(
+    malId = malId,
+    title = title,
+    imageUrl = imageUrl,
+    knownEpisodes = knownEpisodes,
+    subscribedAt = subscribedAt,
 )

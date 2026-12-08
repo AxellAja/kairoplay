@@ -102,6 +102,9 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
+    // ---------- Notifikasi episode baru (pengecekan berkala di latar belakang) ----------
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+
     // ---------- Efek kaca: blur latar belakang (backdrop blur) ----------
     implementation("dev.chrisbanes.haze:haze:1.1.1")
 }

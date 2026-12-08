@@ -1,5 +1,9 @@
 package com.kairoplay.app.ui.detail
 
+import android.Manifest
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,9 +53,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.data.model.EpisodeProgress
 import com.kairoplay.app.data.model.HistoryItem
+import com.kairoplay.app.notify.EpisodeCheckScheduler
+import com.kairoplay.app.notify.EpisodeNotifier
 import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.GlassButton
+import com.kairoplay.app.ui.components.GlassChip
 import com.kairoplay.app.ui.components.GlassIconButton
 import com.kairoplay.app.ui.components.InfoPill
 import com.kairoplay.app.ui.components.LocalHazeState
@@ -75,6 +87,37 @@ fun DetailScreen(
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val template by viewModel.streamTemplate.collectAsStateWithLifecycle()
     val lastManualUrl by viewModel.lastManualUrl.collectAsStateWithLifecycle()
+    val subscribed by viewModel.isSubscribed.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    val subscribeAndCheck: () -> Unit = {
+        viewModel.toggleSubscribe {
+            Toast.makeText(
+                context,
+                "Anda akan diberi tahu saat episode baru tayang.",
+                Toast.LENGTH_SHORT,
+            ).show()
+            EpisodeCheckScheduler.checkNow(context)
+        }
+    }
+    // Android 13+: izin notifikasi diminta saat pertama kali subscribe. Subscribe tetap tersimpan jika ditolak.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            Toast.makeText(
+                context,
+                "Izin notifikasi ditolak. Aktifkan di Pengaturan agar pemberitahuan muncul.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+        subscribeAndCheck()
+    }
+    val onToggleSubscribe: () -> Unit = {
+        if (!subscribed && !EpisodeNotifier.hasPermission(context)) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            subscribeAndCheck()
+        }
+    }
 
     val hazeState = remember { HazeState() }
     val anime = ui.anime
@@ -144,13 +187,29 @@ fun DetailScreen(
                     blur = true,
                 )
                 if (anime != null) {
-                    GlassIconButton(
-                        icon = if (inWatchlist) KairoIcons.Watchlist else KairoIcons.WatchlistOutline,
-                        contentDescription = if (inWatchlist) "Hapus dari Watchlist" else "Tambah ke Watchlist",
-                        onClick = viewModel::toggleWatchlist,
-                        blur = true,
-                        active = inWatchlist,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Film dan anime yang sudah tamat tidak akan punya episode baru.
+                        if (!anime.isMovie && anime.statusShort != "Tamat") {
+                            GlassIconButton(
+                                icon = if (subscribed) KairoIcons.BellActive else KairoIcons.Bell,
+                                contentDescription = if (subscribed) {
+                                    "Berhenti subscribe notifikasi episode baru"
+                                } else {
+                                    "Subscribe notifikasi episode baru"
+                                },
+                                onClick = onToggleSubscribe,
+                                blur = true,
+                                active = subscribed,
+                            )
+                        }
+                        GlassIconButton(
+                            icon = if (inWatchlist) KairoIcons.Watchlist else KairoIcons.WatchlistOutline,
+                            contentDescription = if (inWatchlist) "Hapus dari Watchlist" else "Tambah ke Watchlist",
+                            onClick = viewModel::toggleWatchlist,
+                            blur = true,
+                            active = inWatchlist,
+                        )
+                    }
                 }
             }
         }
@@ -180,7 +239,15 @@ private fun DetailBody(
         finishedAll -> "Tonton lagi Episode $continueEpisode"
         else -> "Lanjutkan Episode $continueEpisode"
     }
-    val episodeRows = remember(episodeCount) { (1..episodeCount).chunked(EPISODE_COLUMNS) }
+    // Judul panjang (>100 episode) dibagi per rentang agar daftar tetap rapi.
+    val rangeCount = if (episodeCount > RANGE_SIZE) (episodeCount + RANGE_SIZE - 1) / RANGE_SIZE else 1
+    var chosenRange by rememberSaveable { mutableStateOf<Int?>(null) }
+    val rangeIndex = (chosenRange ?: ((continueEpisode - 1) / RANGE_SIZE)).coerceIn(0, rangeCount - 1)
+    val rangeStart = rangeIndex * RANGE_SIZE + 1
+    val rangeEnd = if (rangeCount > 1) minOf(rangeStart + RANGE_SIZE - 1, episodeCount) else episodeCount
+    val episodeRows = remember(episodeCount, rangeStart, rangeEnd) {
+        (rangeStart..rangeEnd).chunked(EPISODE_COLUMNS)
+    }
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
@@ -242,6 +309,25 @@ private fun DetailBody(
                 )
             }
         } else {
+            if (rangeCount > 1) {
+                item(key = "episode-ranges") {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    ) {
+                        items(count = rangeCount, key = { it }) { index ->
+                            val start = index * RANGE_SIZE + 1
+                            val end = minOf(start + RANGE_SIZE - 1, episodeCount)
+                            GlassChip(
+                                label = "$start\u2013$end",
+                                selected = index == rangeIndex,
+                                onClick = { chosenRange = index },
+                            )
+                        }
+                    }
+                }
+            }
             items(items = episodeRows, key = { it.first() }) { row ->
                 Row(
                     modifier = Modifier
@@ -423,3 +509,6 @@ private fun DetailSkeleton() {
 }
 
 private const val EPISODE_COLUMNS = 5
+
+/** Jumlah episode per rentang pada chip rentang episode. */
+private const val RANGE_SIZE = 100

@@ -11,17 +11,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -40,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kairoplay.app.ui.components.GlassButton
 import com.kairoplay.app.ui.components.GlassChip
 import com.kairoplay.app.ui.components.GlassIconButton
 import com.kairoplay.app.ui.components.GlassSlider
@@ -63,6 +68,11 @@ data class PlayerOverlayState(
     val hasPrevious: Boolean,
     val hasNext: Boolean,
     val settingsOpen: Boolean,
+    /** Tinggi video (piksel) yang tersedia pada stream, mis. [1080, 720, 480]; kosong/1 item = tanpa pilihan. */
+    val qualityOptions: List<Int> = emptyList(),
+    /** Batas tinggi video pilihan pengguna; 0 = otomatis. */
+    val maxHeight: Int = 0,
+    val autoPlayNext: Boolean = true,
 )
 
 /** Aksi pengguna dari overlay kontrol. */
@@ -79,7 +89,14 @@ class PlayerOverlayActions(
     val onVolumeChange: (Float) -> Unit,
     val onToggleSettings: () -> Unit,
     val onInteraction: () -> Unit,
+    val onQualityChange: (Int) -> Unit,
+    val onToggleAutoNext: () -> Unit,
+    val onSkipIntro: () -> Unit,
+    val onEnterPip: () -> Unit,
 )
+
+/** Lompatan tombol "Lewati opening": 85 detik (durasi opening anime yang paling umum). */
+const val SKIP_INTRO_MS = 85_000L
 
 val PlaybackSpeeds: List<Float> = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 
@@ -163,6 +180,12 @@ fun PlayerControlsOverlay(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                GlassIconButton(
+                    icon = KairoIcons.Pip,
+                    contentDescription = "Picture-in-Picture",
+                    onClick = actions.onEnterPip,
+                    size = 40.dp,
+                )
                 if (state.fullscreen) {
                     GlassIconButton(
                         icon = KairoIcons.Tune,
@@ -221,6 +244,19 @@ fun PlayerControlsOverlay(
                 }
             }
 
+            // ---------- Lewati opening ----------
+            GlassButton(
+                text = "Lewati 85 dtk",
+                onClick = actions.onSkipIntro,
+                icon = KairoIcons.SkipAhead,
+                primary = false,
+                height = 38.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .then(cutout)
+                    .padding(start = 12.dp, bottom = 74.dp),
+            )
+
             // ---------- Bar bawah: waktu + seek bar ----------
             SeekBar(
                 state = state,
@@ -246,7 +282,10 @@ fun PlayerControlsOverlay(
                     shadowElevation = 12.dp,
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .heightIn(max = 230.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
@@ -270,6 +309,28 @@ fun PlayerControlsOverlay(
                             volume = state.volume,
                             onChange = {
                                 actions.onVolumeChange(it)
+                                actions.onInteraction()
+                            },
+                        )
+                        if (state.qualityOptions.size > 1) {
+                            Text(
+                                text = "Kualitas video",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = KairoColors.TextPrimary,
+                            )
+                            QualityChips(
+                                options = state.qualityOptions,
+                                selected = state.maxHeight,
+                                onSelect = {
+                                    actions.onQualityChange(it)
+                                    actions.onInteraction()
+                                },
+                            )
+                        }
+                        AutoNextToggle(
+                            enabled = state.autoPlayNext,
+                            onToggle = {
+                                actions.onToggleAutoNext()
                                 actions.onInteraction()
                             },
                         )
@@ -381,6 +442,61 @@ fun SpeedChips(
                 onClick = { onSelect(speed) },
             )
         }
+    }
+}
+
+/** Chip pilihan kualitas: "Otomatis" (0) lalu tiap tinggi video yang tersedia, mis. 1080p. */
+@Composable
+fun QualityChips(
+    options: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "auto") {
+            GlassChip(
+                label = "Otomatis",
+                selected = selected == 0,
+                onClick = { onSelect(0) },
+            )
+        }
+        items(items = options, key = { it }) { height ->
+            GlassChip(
+                label = "${height}p",
+                selected = selected == height,
+                onClick = { onSelect(height) },
+            )
+        }
+    }
+}
+
+/** Baris pengaturan "putar episode berikutnya otomatis". */
+@Composable
+fun AutoNextToggle(
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Putar otomatis episode berikutnya",
+            style = MaterialTheme.typography.labelLarge,
+            color = KairoColors.TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        GlassChip(
+            label = if (enabled) "Aktif" else "Mati",
+            selected = enabled,
+            onClick = onToggle,
+        )
     }
 }
 

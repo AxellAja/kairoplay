@@ -55,6 +55,14 @@ class PlayerViewModel(
     val playbackSpeed: StateFlow<Float> = settings.playbackSpeed
         .stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
 
+    /** Putar otomatis episode berikutnya setelah selesai. */
+    val autoPlayNext: StateFlow<Boolean> = settings.autoPlayNext
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Batas tinggi video pilihan pengguna (piksel); 0 = otomatis. */
+    val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     private var loadJob: Job? = null
     private var loadCounter = 0
 
@@ -132,6 +140,14 @@ class PlayerViewModel(
 
     fun setPlaybackSpeed(speed: Float) {
         viewModelScope.launch { settings.setPlaybackSpeed(speed) }
+    }
+
+    fun setAutoPlayNext(enabled: Boolean) {
+        viewModelScope.launch { settings.setAutoPlayNext(enabled) }
+    }
+
+    fun setMaxVideoHeight(height: Int) {
+        viewModelScope.launch { settings.setMaxVideoHeight(height) }
     }
 
     /** Simpan posisi putar (dipanggil berkala, saat berhenti, dan saat layar ditutup). */

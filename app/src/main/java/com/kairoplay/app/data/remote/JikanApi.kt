@@ -29,6 +29,15 @@ interface JikanApi {
         @Query("sfw") sfw: Boolean = true,
     ): JikanListResponse<AnimeDto>
 
+    /** Jadwal tayang mingguan. [day]: monday, tuesday, wednesday, thursday, friday, saturday, sunday. */
+    @GET("schedules")
+    suspend fun schedule(
+        @Query("filter") day: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int = PAGE_SIZE,
+        @Query("sfw") sfw: Boolean = true,
+    ): JikanListResponse<AnimeDto>
+
     /** Pencarian anime berdasarkan kata kunci. */
     @GET("anime")
     suspend fun searchAnime(

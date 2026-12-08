@@ -4,6 +4,9 @@
     <!-- Wajib: Jikan API dan stream video memerlukan internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Android 13+: izin menampilkan notifikasi episode baru (diminta saat pengguna menekan Subscribe). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".KairoPlayApp"
         android:allowBackup="true"
@@ -24,6 +27,8 @@
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:screenOrientation="portrait"
+            android:supportsPictureInPicture="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.KairoPlay">
             <intent-filter>

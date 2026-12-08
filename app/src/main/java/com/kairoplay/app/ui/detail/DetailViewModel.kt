@@ -9,6 +9,7 @@ import com.kairoplay.app.data.model.EpisodeProgress
 import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.data.repository.AnimeRepository
 import com.kairoplay.app.data.repository.LibraryRepository
+import com.kairoplay.app.data.repository.SubscriptionRepository
 import com.kairoplay.app.data.stream.StreamProvider
 import com.kairoplay.app.data.stream.StreamResult
 import com.kairoplay.app.util.toUserMessage
@@ -34,6 +35,7 @@ class DetailViewModel(
     private val library: LibraryRepository,
     private val settings: SettingsStore,
     private val streamProvider: StreamProvider,
+    private val subscriptions: SubscriptionRepository,
 ) : ViewModel() {
 
     val malId: Int = handle.get<Int>("malId") ?: 0
@@ -42,6 +44,10 @@ class DetailViewModel(
     val state: StateFlow<DetailUiState> = _state.asStateFlow()
 
     val inWatchlist: StateFlow<Boolean> = library.isInWatchlist(malId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Apakah anime ini di-subscribe untuk notifikasi episode baru. */
+    val isSubscribed: StateFlow<Boolean> = subscriptions.isSubscribed(malId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val history: StateFlow<HistoryItem?> = library.historyFor(malId)
@@ -98,6 +104,20 @@ class DetailViewModel(
     fun toggleWatchlist() {
         val anime = _state.value.anime ?: return
         viewModelScope.launch { library.toggleWatchlist(anime) }
+    }
+
+    /**
+     * Subscribe / berhenti subscribe notifikasi episode baru.
+     * Acuan episode = jumlah episode tayang saat ini (-1 bila masih dihitung; worker mencatatnya nanti).
+     * [onSubscribed] dipanggil hanya jika sekarang dalam keadaan subscribe.
+     */
+    fun toggleSubscribe(onSubscribed: () -> Unit) {
+        val current = _state.value
+        val anime = current.anime ?: return
+        val known = if (current.episodesLoading) -1 else current.episodeCount
+        viewModelScope.launch {
+            if (subscriptions.toggle(anime, known)) onSubscribed()
+        }
     }
 
     /** Menandai episode sebagai "dibuka" dan memperbarui riwayat sebelum pemutar dibuka. */

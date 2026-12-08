@@ -208,7 +208,7 @@ private fun HistoryRow(
 
 /** Batang progres tipis (ice cyan) di atas jalur kaca. */
 @Composable
-private fun ProgressTrack(progress: Float, modifier: Modifier = Modifier) {
+internal fun ProgressTrack(progress: Float, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()

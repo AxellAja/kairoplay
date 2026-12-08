@@ -77,4 +77,18 @@ interface LibraryDao {
 
     @Query("DELETE FROM episode_progress")
     suspend fun clearEpisodeProgress()
+
+    // ---------------- Statistik profil ----------------
+
+    @Query("SELECT COUNT(*) FROM episode_progress WHERE completed = 1")
+    fun observeCompletedEpisodes(): Flow<Int>
+
+    @Query("SELECT COUNT(DISTINCT malId) FROM episode_progress")
+    fun observeWatchedTitles(): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(positionMs), 0) FROM episode_progress")
+    fun observeWatchedMs(): Flow<Long>
+
+    @Query("SELECT COUNT(*) FROM watchlist")
+    fun observeWatchlistCount(): Flow<Int>
 }

@@ -32,6 +32,21 @@ data class AnimeHistoryEntity(
     val updatedAt: Long,
 )
 
+/**
+ * Anime yang di-subscribe untuk notifikasi episode baru.
+ * [knownEpisodes] = nomor episode tertinggi yang sudah diketahui; -1 = belum ada acuan
+ * (worker akan mencatat acuan pada pengecekan pertama tanpa mengirim notifikasi).
+ */
+@Entity(tableName = "subscriptions")
+data class SubscriptionEntity(
+    @PrimaryKey val malId: Int,
+    val title: String,
+    val imageUrl: String?,
+    val knownEpisodes: Int,
+    val subscribedAt: Long,
+    val lastNotifiedAt: Long,
+)
+
 /** Progres per episode: episode yang pernah dibuka & apakah sudah selesai. */
 @Entity(tableName = "episode_progress", primaryKeys = ["malId", "episode"])
 data class EpisodeProgressEntity(

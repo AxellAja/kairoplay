@@ -19,6 +19,10 @@ class AnimeRepository(private val api: JikanApi) {
     suspend fun top(page: Int, type: String?): Result<PagedResult<Anime>> =
         apiCall { api.topAnime(page = page, type = type).toPaged() }
 
+    /** Jadwal tayang untuk satu hari ([day] = nama hari bahasa Inggris huruf kecil, mis. "monday"). */
+    suspend fun schedule(day: String, page: Int): Result<PagedResult<Anime>> =
+        apiCall { api.schedule(day = day, page = page).toPaged() }
+
     suspend fun search(query: String, page: Int, type: String?): Result<PagedResult<Anime>> =
         apiCall { api.searchAnime(query = query, page = page, type = type).toPaged() }
 

@@ -5,7 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,20 @@ class SettingsStore(context: Context) {
 
     val playbackSpeed: Flow<Float> = prefs.map { it[KEY_SPEED] ?: 1f }.distinctUntilChanged()
 
+    /** Putar otomatis episode berikutnya setelah episode selesai (default aktif). */
+    val autoPlayNext: Flow<Boolean> = prefs.map { it[KEY_AUTO_NEXT] ?: true }.distinctUntilChanged()
+
+    /** Tinggi video maksimum pilihan pengguna dalam piksel (0 = otomatis). */
+    val maxVideoHeight: Flow<Int> = prefs.map { it[KEY_MAX_HEIGHT] ?: 0 }.distinctUntilChanged()
+
+    suspend fun setAutoPlayNext(value: Boolean) {
+        store.edit { it[KEY_AUTO_NEXT] = value }
+    }
+
+    suspend fun setMaxVideoHeight(value: Int) {
+        store.edit { it[KEY_MAX_HEIGHT] = value }
+    }
+
     suspend fun setStreamTemplate(value: String) {
         store.edit { it[KEY_TEMPLATE] = value.trim() }
     }
@@ -48,5 +64,7 @@ class SettingsStore(context: Context) {
         val KEY_TEMPLATE = stringPreferencesKey("stream_template")
         val KEY_MANUAL_URL = stringPreferencesKey("last_manual_url")
         val KEY_SPEED = floatPreferencesKey("playback_speed")
+        val KEY_AUTO_NEXT = booleanPreferencesKey("auto_play_next")
+        val KEY_MAX_HEIGHT = intPreferencesKey("max_video_height")
     }
 }

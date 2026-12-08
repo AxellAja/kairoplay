@@ -2,8 +2,10 @@ package com.kairoplay.app.ui.theme
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -12,14 +14,20 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
@@ -71,4 +79,13 @@ object KairoIcons {
     val Speed: ImageVector = Icons.Rounded.Speed
     val VolumeUp: ImageVector = Icons.Rounded.VolumeUp
     val VolumeOff: ImageVector = Icons.Rounded.VolumeOff
+
+    val Calendar: ImageVector = Icons.Rounded.CalendarMonth
+    val Person: ImageVector = Icons.Rounded.Person
+    val Bell: ImageVector = Icons.Rounded.NotificationsNone
+    val BellActive: ImageVector = Icons.Rounded.NotificationsActive
+    val SkipAhead: ImageVector = Icons.Rounded.FastForward
+    val Quality: ImageVector = Icons.Rounded.HighQuality
+    val Pip: ImageVector = Icons.Rounded.PictureInPictureAlt
+    val Bolt: ImageVector = Icons.Rounded.Bolt
 }

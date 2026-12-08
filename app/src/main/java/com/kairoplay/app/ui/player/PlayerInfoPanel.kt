@@ -52,6 +52,13 @@ internal fun PlayerInfoPanel(
     onVolumeChange: (Float) -> Unit,
     validateUrl: (String) -> String?,
     onPlayUrl: (String) -> Unit,
+    qualityOptions: List<Int>,
+    maxHeight: Int,
+    onQualityChange: (Int) -> Unit,
+    autoPlayNext: Boolean,
+    onAutoPlayChange: (Boolean) -> Unit,
+    onSkipIntro: () -> Unit,
+    onEnterPip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var url by rememberSaveable { mutableStateOf("") }
@@ -141,6 +148,26 @@ internal fun PlayerInfoPanel(
             }
         }
 
+        // ---------- Lewati opening + PiP ----------
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GlassButton(
+                text = "Lewati 85 dtk",
+                onClick = onSkipIntro,
+                icon = KairoIcons.SkipAhead,
+                primary = false,
+                modifier = Modifier.weight(1f),
+                height = 48.dp,
+            )
+            GlassButton(
+                text = "Mode PiP",
+                onClick = onEnterPip,
+                icon = KairoIcons.Pip,
+                primary = false,
+                modifier = Modifier.weight(1f),
+                height = 48.dp,
+            )
+        }
+
         // ---------- Kecepatan & volume ----------
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
@@ -163,6 +190,22 @@ internal fun PlayerInfoPanel(
                     color = KairoColors.TextPrimary,
                 )
                 VolumeControl(volume = volume, onChange = onVolumeChange)
+                if (qualityOptions.size > 1) {
+                    Text(
+                        text = "Kualitas video",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = KairoColors.TextPrimary,
+                    )
+                    QualityChips(
+                        options = qualityOptions,
+                        selected = maxHeight,
+                        onSelect = onQualityChange,
+                    )
+                }
+                AutoNextToggle(
+                    enabled = autoPlayNext,
+                    onToggle = { onAutoPlayChange(!autoPlayNext) },
+                )
             }
         }
 

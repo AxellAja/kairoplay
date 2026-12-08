@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.GlassChip
@@ -77,6 +78,8 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     onOpenAnime: (Int) -> Unit,
     onPlayEpisode: (malId: Int, title: String, episode: Int, total: Int) -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenSchedule: () -> Unit,
 ) {
     val catalogVm: CatalogViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val watchlistVm: WatchlistViewModel = viewModel(factory = AppViewModelProvider.Factory)
@@ -104,6 +107,15 @@ fun MainScreen(
     val query by catalogVm.query.collectAsStateWithLifecycle()
     val watchItems by watchlistVm.items.collectAsStateWithLifecycle()
     val historyItems by historyVm.items.collectAsStateWithLifecycle()
+
+    val resumeEpisode: (HistoryItem) -> Unit = { item ->
+        onPlayEpisode(
+            item.anime.malId,
+            item.anime.title,
+            item.lastEpisode,
+            item.anime.episodes ?: 0,
+        )
+    }
 
     val gridPadding = PaddingValues(
         start = 16.dp,
@@ -142,6 +154,8 @@ fun MainScreen(
                             searchGrid = if (current == MainTab.NOW) nowSearchGrid else topSearchGrid,
                             contentPadding = gridPadding,
                             onOpenAnime = onOpenAnime,
+                            continueItems = historyItems.orEmpty(),
+                            onResume = resumeEpisode,
                             onResetScroll = {
                                 scope.launch {
                                     nowGrid.scrollToItem(0)
@@ -164,14 +178,7 @@ fun MainScreen(
                             listState = historyList,
                             contentPadding = listPadding,
                             onOpenAnime = onOpenAnime,
-                            onResume = { item ->
-                                onPlayEpisode(
-                                    item.anime.malId,
-                                    item.anime.title,
-                                    item.lastEpisode,
-                                    item.anime.episodes ?: 0,
-                                )
-                            },
+                            onResume = resumeEpisode,
                         )
                     }
                 }
@@ -191,6 +198,8 @@ fun MainScreen(
                 watchlistCount = watchItems?.size ?: 0,
                 historyCount = historyItems?.size ?: 0,
                 onClearHistory = { showClearDialog = true },
+                onOpenSchedule = onOpenSchedule,
+                onOpenProfile = onOpenProfile,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { size -> headerHeight = with(density) { size.height.toDp() } },
@@ -243,6 +252,8 @@ private fun MainHeader(
     watchlistCount: Int,
     historyCount: Int,
     onClearHistory: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     GlassSurface(
@@ -303,7 +314,22 @@ private fun MainHeader(
                         onClick = onClearHistory,
                         size = 40.dp,
                     )
+                    Spacer(Modifier.width(8.dp))
                 }
+                GlassIconButton(
+                    icon = KairoIcons.Calendar,
+                    contentDescription = "Jadwal rilis",
+                    onClick = onOpenSchedule,
+                    size = 40.dp,
+                )
+                Spacer(Modifier.width(8.dp))
+                GlassIconButton(
+                    icon = KairoIcons.Person,
+                    contentDescription = "Profil",
+                    onClick = onOpenProfile,
+                    size = 40.dp,
+                    active = true,
+                )
             }
 
             when (tab) {
@@ -350,6 +376,8 @@ private fun CatalogContent(
     searchGrid: LazyGridState,
     contentPadding: PaddingValues,
     onOpenAnime: (Int) -> Unit,
+    continueItems: List<HistoryItem>,
+    onResume: (HistoryItem) -> Unit,
     onResetScroll: () -> Unit,
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -387,6 +415,14 @@ private fun CatalogContent(
         },
         header = {
             Column(modifier = Modifier.fillMaxWidth()) {
+                if (feed == Feed.NOW && !searching && continueItems.isNotEmpty()) {
+                    ContinueWatchingRow(
+                        items = continueItems,
+                        onOpen = { onOpenAnime(it.anime.malId) },
+                        onResume = onResume,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(TypeFilter.entries) { option ->
                         GlassChip(

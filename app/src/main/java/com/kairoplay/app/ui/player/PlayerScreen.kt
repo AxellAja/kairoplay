@@ -65,6 +65,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -78,6 +79,9 @@ import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 import kotlinx.coroutines.delay
+
+/** Detik hitung mundur sebelum episode berikutnya diputar otomatis. */
+private const val AUTO_NEXT_SECONDS = 5
 
 private enum class SeekHint(val label: String) {
     Back("−10 dtk"),
@@ -98,7 +102,11 @@ fun PlayerScreen(
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val episode by viewModel.episode.collectAsStateWithLifecycle()
     val savedSpeed by viewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val autoPlayNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
+    val maxHeight by viewModel.maxVideoHeight.collectAsStateWithLifecycle()
+    val inPip by PipState.isInPip
 
+    var autoNextCountdown by remember { mutableStateOf<Int?>(null) }
     var fullscreen by rememberSaveable { mutableStateOf(true) }
     var volume by rememberSaveable { mutableStateOf(1f) }
     var controlsVisible by remember { mutableStateOf(true) }
@@ -111,6 +119,7 @@ fun PlayerScreen(
     val exoPlayer = rememberExoPlayer()
     val snapshot = rememberPlayerSnapshot(exoPlayer)
     val lifecycleOwner = LocalLifecycleOwner.current
+    val activity = LocalContext.current.findActivity()
 
     PlayerSystemEffects(fullscreen = fullscreen)
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
@@ -123,6 +132,15 @@ fun PlayerScreen(
     // ---------- Sinkronisasi pemutar dengan keadaan ----------
     LaunchedEffect(savedSpeed) { exoPlayer.setPlaybackSpeed(savedSpeed) }
     LaunchedEffect(volume) { exoPlayer.volume = volume }
+
+    // Kualitas video: batasi tinggi maksimum (0 = otomatis). ExoPlayer memilih varian terbaik di bawah batas.
+    LaunchedEffect(maxHeight) {
+        val limit = if (maxHeight > 0) maxHeight else Int.MAX_VALUE
+        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+            .buildUpon()
+            .setMaxVideoSize(Int.MAX_VALUE, limit)
+            .build()
+    }
 
     LaunchedEffect(uiState) {
         when (val current = uiState) {
@@ -151,6 +169,25 @@ fun PlayerScreen(
             val duration = exoPlayer.duration.coerceAtLeast(0L)
             viewModel.saveProgress(duration, duration)
             controlsVisible = true
+        }
+    }
+
+    // Putar otomatis episode berikutnya: hitung mundur setelah episode selesai (bisa dibatalkan).
+    LaunchedEffect(snapshot.playbackState, autoPlayNext, episode) {
+        val canAdvance = snapshot.playbackState == Player.STATE_ENDED &&
+            autoPlayNext && viewModel.totalEpisodes > 0 && viewModel.hasNext()
+        if (canAdvance) {
+            autoNextCountdown = AUTO_NEXT_SECONDS
+            while ((autoNextCountdown ?: 0) > 0) {
+                delay(1_000)
+                autoNextCountdown = autoNextCountdown?.minus(1)
+            }
+            if (autoNextCountdown == 0) {
+                autoNextCountdown = null
+                viewModel.goToEpisode(episode + 1)
+            }
+        } else {
+            autoNextCountdown = null
         }
     }
 
@@ -217,6 +254,16 @@ fun PlayerScreen(
             touch()
         },
         onInteraction = { touch() },
+        onQualityChange = { viewModel.setMaxVideoHeight(it) },
+        onToggleAutoNext = { viewModel.setAutoPlayNext(!autoPlayNext) },
+        onSkipIntro = {
+            val duration = exoPlayer.duration
+            val target = exoPlayer.currentPosition + SKIP_INTRO_MS
+            val limit = if (duration > 0L) maxOf(duration - 1_000L, exoPlayer.currentPosition) else Long.MAX_VALUE
+            exoPlayer.seekTo(minOf(target, limit))
+            touch()
+        },
+        onEnterPip = { PipState.enter(activity) },
     )
 
     val ready = uiState as? PlayerUiState.Ready
@@ -224,6 +271,17 @@ fun PlayerScreen(
     val errorMessage = resolveError ?: snapshot.error?.toUserMessage()
     val buffering = errorMessage == null &&
         (uiState is PlayerUiState.Loading || snapshot.playbackState == Player.STATE_BUFFERING)
+
+    // PiP hanya masuk akal saat video berjalan tanpa error; MainActivity membaca flag ini di onUserLeaveHint.
+    LaunchedEffect(snapshot.isPlaying, errorMessage) {
+        PipState.canEnter = snapshot.isPlaying && errorMessage == null
+    }
+    DisposableEffect(Unit) {
+        onDispose { PipState.canEnter = false }
+    }
+
+    // Di mode PiP tampilan dibuat seperti fullscreen (hanya video, tanpa kontrol/panel).
+    val compact = fullscreen || inPip
 
     val overlayState = PlayerOverlayState(
         title = viewModel.title.ifBlank { "KairoPlay" },
@@ -242,6 +300,9 @@ fun PlayerScreen(
         hasPrevious = viewModel.hasPrevious(),
         hasNext = viewModel.hasNext(),
         settingsOpen = settingsOpen,
+        qualityOptions = snapshot.availableHeights,
+        maxHeight = maxHeight,
+        autoPlayNext = autoPlayNext,
     )
 
     val frameShape = RoundedCornerShape(24.dp)
@@ -254,7 +315,7 @@ fun PlayerScreen(
             ),
         )
     }
-    val stageModifier = if (fullscreen) {
+    val stageModifier = if (compact) {
         Modifier.fillMaxSize()
     } else {
         Modifier
@@ -270,12 +331,12 @@ fun PlayerScreen(
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        if (!fullscreen) AuroraBackground()
+        if (!compact) AuroraBackground()
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (fullscreen) Modifier else Modifier.statusBarsPadding()),
+                .then(if (compact) Modifier else Modifier.statusBarsPadding()),
         ) {
             // ---------- Panggung video ----------
             Box(modifier = stageModifier.background(Color.Black)) {
@@ -334,7 +395,24 @@ fun PlayerScreen(
                     )
                 }
 
-                if (errorMessage != null) {
+                autoNextCountdown?.let { seconds ->
+                    if (!inPip && errorMessage == null) {
+                        AutoNextCard(
+                            seconds = seconds,
+                            nextEpisode = episode + 1,
+                            onPlayNow = {
+                                autoNextCountdown = null
+                                viewModel.goToEpisode(episode + 1)
+                            },
+                            onCancel = { autoNextCountdown = null },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 76.dp),
+                        )
+                    }
+                }
+
+                if (errorMessage != null && !inPip) {
                     PlayerErrorCard(
                         message = errorMessage,
                         onRetry = {
@@ -351,14 +429,14 @@ fun PlayerScreen(
                 }
 
                 PlayerControlsOverlay(
-                    visible = controlsVisible && errorMessage == null,
+                    visible = controlsVisible && errorMessage == null && !inPip,
                     state = overlayState,
                     actions = actions,
                 )
             }
 
             // ---------- Panel info (portrait) ----------
-            if (!fullscreen) {
+            if (!compact) {
                 PlayerInfoPanel(
                     title = viewModel.title,
                     episode = episode,
@@ -374,6 +452,13 @@ fun PlayerScreen(
                     onVolumeChange = { volume = it },
                     validateUrl = viewModel::validateManualUrl,
                     onPlayUrl = viewModel::playManualUrl,
+                    qualityOptions = snapshot.availableHeights,
+                    maxHeight = maxHeight,
+                    onQualityChange = { viewModel.setMaxVideoHeight(it) },
+                    autoPlayNext = autoPlayNext,
+                    onAutoPlayChange = { viewModel.setAutoPlayNext(it) },
+                    onSkipIntro = actions.onSkipIntro,
+                    onEnterPip = actions.onEnterPip,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -395,6 +480,7 @@ private class PlayerSnapshot {
     var durationMs by mutableLongStateOf(0L)
     var bufferedMs by mutableLongStateOf(0L)
     var error by mutableStateOf<PlaybackException?>(null)
+    var availableHeights by mutableStateOf<List<Int>>(emptyList())
 }
 
 @Composable
@@ -444,6 +530,10 @@ private fun rememberPlayerSnapshot(player: Player): PlayerSnapshot {
             override fun onPlayerError(error: PlaybackException) {
                 snapshot.error = error
             }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                snapshot.availableHeights = tracks.toVideoHeights()
+            }
         }
         player.addListener(listener)
         snapshot.isPlaying = player.isPlaying
@@ -463,6 +553,18 @@ private fun rememberPlayerSnapshot(player: Player): PlayerSnapshot {
     }
     return snapshot
 }
+
+/** Tinggi video (piksel) yang didukung perangkat dari semua varian stream, terurut dari yang tertinggi. */
+private fun Tracks.toVideoHeights(): List<Int> = groups
+    .filter { group -> group.type == C.TRACK_TYPE_VIDEO }
+    .flatMap { group ->
+        (0 until group.length)
+            .filter { index -> group.isTrackSupported(index) }
+            .map { index -> group.getTrackFormat(index).height }
+    }
+    .filter { height -> height > 0 }
+    .distinct()
+    .sortedDescending()
 
 private fun buildMediaItem(stream: ResolvedStream, title: String): MediaItem {
     val builder = MediaItem.Builder()
@@ -647,6 +749,48 @@ private fun PlayerErrorCard(
                     height = 40.dp,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun AutoNextCard(
+    seconds: Int,
+    nextEpisode: Int,
+    onPlayNow: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSurface(
+        modifier = modifier.padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        tint = Color(0xFF0B0F16),
+        tintAlpha = 0.6f,
+        borderAlpha = 0.5f,
+        shadowElevation = 12.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Episode $nextEpisode dalam $seconds dtk",
+                style = MaterialTheme.typography.labelLarge,
+                color = KairoColors.TextPrimary,
+            )
+            GlassButton(
+                text = "Putar",
+                onClick = onPlayNow,
+                icon = KairoIcons.Play,
+                height = 36.dp,
+            )
+            GlassButton(
+                text = "Batal",
+                onClick = onCancel,
+                primary = false,
+                height = 36.dp,
+            )
         }
     }
 }
