@@ -2,6 +2,7 @@ package com.kairoplay.app.ui.main
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.ui.components.GlassIconButton
@@ -39,17 +41,24 @@ fun ContinueWatchingRow(
     onOpen: (HistoryItem) -> Unit,
     onResume: (HistoryItem) -> Unit,
     modifier: Modifier = Modifier,
+    title: String? = "Lanjutkan Menonton",
+    horizontalPadding: Dp = 0.dp,
 ) {
     if (items.isEmpty()) return
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = "Lanjutkan Menonton",
-            style = MaterialTheme.typography.titleMedium,
-            color = KairoColors.TextPrimary,
-        )
-        Spacer(Modifier.height(10.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = KairoColors.TextPrimary,
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = horizontalPadding),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             items(items = items.take(MAX_CONTINUE_ITEMS), key = { it.anime.malId }) { item ->
                 ContinueCard(
                     item = item,

@@ -87,7 +87,7 @@ fun ScheduleScreen(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Jadwal mengikuti data MyAnimeList (jam tayang Jepang).",
+                            text = "Jadwal mengikuti waktu setempat (WIB/zona perangkat Anda).",
                             style = MaterialTheme.typography.bodySmall,
                             color = KairoColors.TextTertiary,
                         )

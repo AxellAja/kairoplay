@@ -1,53 +1,168 @@
 package com.kairoplay.app.data.repository
 
 import com.kairoplay.app.data.model.Anime
+import com.kairoplay.app.data.model.GenreSpec
 import com.kairoplay.app.data.model.PagedResult
 import com.kairoplay.app.data.model.toDomain
 import com.kairoplay.app.data.model.toPaged
+import com.kairoplay.app.data.remote.AniListSource
 import com.kairoplay.app.data.remote.JikanApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import retrofit2.HttpException
 import java.io.IOException
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 
-/** Sumber data katalog dari Jikan API v4. Semua fungsi mengembalikan [Result] (tidak melempar error jaringan). */
-class AnimeRepository(private val api: JikanApi) {
+/**
+ * Sumber data katalog. AniList dipakai lebih dulu (cepat, satu permintaan bisa membawa banyak data);
+ * jika gagal, otomatis memakai Jikan (MyAnimeList) sebagai cadangan. Semua fungsi mengembalikan
+ * [Result] (tidak melempar error jaringan). Id anime selalu id MyAnimeList.
+ */
+class AnimeRepository(
+    private val aniList: AniListSource,
+    private val jikan: JikanApi,
+) {
 
-    suspend fun seasonNow(page: Int, type: String?): Result<PagedResult<Anime>> =
-        apiCall { api.seasonsNow(page = page, filter = type).toPaged() }
+    /** Setelah AniList gagal karena jaringan, lewati AniList sebentar supaya tidak menunggu timeout berulang. */
+    @Volatile
+    private var aniListBlockedUntil = 0L
 
-    suspend fun top(page: Int, type: String?): Result<PagedResult<Anime>> =
-        apiCall { api.topAnime(page = page, type = type).toPaged() }
+    // ---------------- Daftar ----------------
 
-    /** Jadwal tayang untuk satu hari ([day] = nama hari bahasa Inggris huruf kecil, mis. "monday"). */
-    suspend fun schedule(day: String, page: Int): Result<PagedResult<Anime>> =
-        apiCall { api.schedule(day = day, page = page).toPaged() }
+    /** Anime yang sedang tayang musim ini. [type]: tv, movie, ova, ona (null = semua). */
+    suspend fun seasonNow(page: Int, type: String?): Result<PagedResult<Anime>> = sourced(
+        primary = {
+            aniList.media(page, PAGE, sort = "POPULARITY_DESC", status = "RELEASING", format = type?.uppercase())
+        },
+        fallback = { jikan.seasonsNow(page = page, filter = type).toPaged() },
+    )
 
-    suspend fun search(query: String, page: Int, type: String?): Result<PagedResult<Anime>> =
-        apiCall { api.searchAnime(query = query, page = page, type = type).toPaged() }
+    /** Peringkat anime terpopuler. */
+    suspend fun top(page: Int, type: String?): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, PAGE, sort = "POPULARITY_DESC", format = type?.uppercase()) },
+        fallback = { jikan.topAnime(page = page, type = type, filter = "bypopularity").toPaged() },
+    )
 
-    suspend fun detail(malId: Int): Result<Anime> =
-        apiCall { api.animeFull(malId).data.toDomain() }
+    /** "New Update Anime": judul dengan episode yang baru tayang (terbaru dulu), lengkap dengan nomor episode. */
+    suspend fun recentUpdates(page: Int, perPage: Int = RECENT_PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.recentEpisodes(page, perPage) },
+        fallback = { jikan.seasonsNow(page = page, limit = perPage).toPaged() },
+    )
+
+    /** "Hot Anime": yang paling ramai dibicarakan saat ini. */
+    suspend fun hot(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "TRENDING_DESC") },
+        fallback = { jikan.topAnime(page = page, limit = perPage, filter = "airing").toPaged() },
+    )
+
+    /** "Completed Anime": serial TV yang sudah tamat, yang baru selesai lebih dulu. */
+    suspend fun completed(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = {
+            aniList.media(
+                page, perPage,
+                sort = "END_DATE_DESC", status = "FINISHED", format = "TV", popularityMin = COMPLETED_MIN_POPULARITY,
+            )
+        },
+        fallback = {
+            jikan.browseAnime(
+                page = page, limit = perPage, type = "tv", status = "complete", orderBy = "members", sort = "desc",
+            ).toPaged()
+        },
+    )
+
+    /** Anime dalam satu genre/tag, yang paling populer dulu. Hanya tersedia dari AniList. */
+    suspend fun byGenre(spec: GenreSpec, page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = {
+            aniList.media(page, perPage, sort = "POPULARITY_DESC", genre = spec.genre, tag = spec.tag)
+        },
+        fallback = null,
+    )
+
+    /** Jadwal tayang satu hari pada pekan ini ([day] = "monday".."sunday"), dalam waktu setempat. */
+    suspend fun schedule(day: String, page: Int): Result<PagedResult<Anime>> = sourced(
+        primary = {
+            val zone = ZoneId.systemDefault()
+            val monday = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val date = monday.plusDays(DayOfWeek.valueOf(day.uppercase()).ordinal.toLong())
+            val from = date.atStartOfDay(zone).toEpochSecond()
+            aniList.schedule(page, PAGE, from, from + SECONDS_PER_DAY)
+        },
+        fallback = { jikan.schedule(day = day, page = page).toPaged() },
+    )
+
+    suspend fun search(query: String, page: Int, type: String?): Result<PagedResult<Anime>> = sourced(
+        primary = {
+            aniList.media(page, PAGE, sort = "SEARCH_MATCH", format = type?.uppercase(), search = query)
+        },
+        fallback = { jikan.searchAnime(query = query, page = page, type = type).toPaged() },
+    )
+
+    // ---------------- Detail & episode ----------------
+
+    suspend fun detail(malId: Int): Result<Anime> = sourced(
+        primary = { aniList.detail(malId) },
+        fallback = { jikan.animeFull(malId).data.toDomain() },
+    )
 
     /**
-     * Nomor episode tertinggi yang sudah tayang menurut Jikan (0 jika data episode belum ada).
+     * Nomor episode tertinggi yang sudah tayang (0 jika belum diketahui).
      * Dipakai untuk anime yang masih tayang atau yang jumlah episodenya belum diketahui.
      */
-    suspend fun airedEpisodeCount(malId: Int): Result<Int> = apiCall {
-        var highest = 0
-        var page = 1
-        while (page <= MAX_EPISODE_PAGES) {
-            val response = api.episodes(malId, page)
-            highest = maxOf(highest, response.data.maxOfOrNull { it.number } ?: 0)
-            if (response.pagination?.hasNextPage != true) break
-            page++
-            delay(INTER_PAGE_DELAY_MS) // hormati batas 3 request/detik milik Jikan
+    suspend fun airedEpisodeCount(malId: Int): Result<Int> = sourced(
+        primary = { aniList.airedEpisodes(malId) },
+        fallback = {
+            var highest = 0
+            var page = 1
+            while (page <= MAX_EPISODE_PAGES) {
+                val response = jikan.episodes(malId, page)
+                highest = maxOf(highest, response.data.maxOfOrNull { it.number } ?: 0)
+                if (response.pagination?.hasNextPage != true) break
+                page++
+                delay(INTER_PAGE_DELAY_MS) // hormati batas 3 request/detik milik Jikan
+            }
+            highest
+        },
+    )
+
+    // ---------------- Mesin: AniList dulu, Jikan sebagai cadangan ----------------
+
+    private suspend fun <T> sourced(
+        primary: suspend () -> T,
+        fallback: (suspend () -> T)?,
+    ): Result<T> {
+        val primaryAllowed = fallback == null || System.currentTimeMillis() >= aniListBlockedUntil
+        var primaryFailure: Result<T>? = null
+
+        if (primaryAllowed) {
+            val first = apiCall(maxRetries = PRIMARY_RETRIES, retryNetwork = false, block = primary)
+            if (first.isSuccess) {
+                aniListBlockedUntil = 0L
+                return first
+            }
+            if (first.exceptionOrNull() is IOException) {
+                aniListBlockedUntil = System.currentTimeMillis() + BLOCK_MS
+            }
+            primaryFailure = first
         }
-        highest
+
+        if (fallback == null) {
+            return primaryFailure ?: Result.failure(IOException("Sumber data tidak tersedia."))
+        }
+        return apiCall(maxRetries = FALLBACK_RETRIES, retryNetwork = true, block = fallback)
     }
 
-    /** Menjalankan panggilan API dengan retry otomatis untuk HTTP 429/5xx dan gangguan jaringan singkat. */
-    private suspend fun <T> apiCall(block: suspend () -> T): Result<T> {
+    /**
+     * Menjalankan panggilan API. HTTP 429/5xx diulang (menghormati Retry-After bila pendek);
+     * gangguan jaringan hanya diulang jika [retryNetwork] (sumber utama langsung beralih ke cadangan).
+     */
+    private suspend fun <T> apiCall(
+        maxRetries: Int,
+        retryNetwork: Boolean,
+        block: suspend () -> T,
+    ): Result<T> {
         var attempt = 0
         while (true) {
             try {
@@ -55,15 +170,17 @@ class AnimeRepository(private val api: JikanApi) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpException) {
-                val retryable = e.code() == 429 || e.code() in 500..599
-                if (retryable && attempt < MAX_RETRIES) {
+                val retryAfterMs = e.response()?.headers()?.get("Retry-After")?.toLongOrNull()?.times(1_000L)
+                val retryable = (e.code() == 429 || e.code() in 500..599) &&
+                    (retryAfterMs == null || retryAfterMs <= MAX_RETRY_AFTER_MS)
+                if (retryable && attempt < maxRetries) {
                     attempt++
-                    delay(RETRY_DELAY_MS * attempt)
+                    delay(maxOf(RETRY_DELAY_MS * attempt, retryAfterMs ?: 0L))
                 } else {
                     return Result.failure(e)
                 }
             } catch (e: IOException) {
-                if (attempt < 1) {
+                if (retryNetwork && attempt < 1) {
                     attempt++
                     delay(RETRY_DELAY_MS)
                 } else {
@@ -76,7 +193,14 @@ class AnimeRepository(private val api: JikanApi) {
     }
 
     private companion object {
-        const val MAX_RETRIES = 2
+        const val PAGE = 24
+        const val RECENT_PAGE = 30
+        const val COMPLETED_MIN_POPULARITY = 4_000
+        const val SECONDS_PER_DAY = 86_400L
+        const val PRIMARY_RETRIES = 1
+        const val FALLBACK_RETRIES = 2
+        const val BLOCK_MS = 60_000L
+        const val MAX_RETRY_AFTER_MS = 4_000L
         const val RETRY_DELAY_MS = 1_100L
         const val INTER_PAGE_DELAY_MS = 400L
         const val MAX_EPISODE_PAGES = 6

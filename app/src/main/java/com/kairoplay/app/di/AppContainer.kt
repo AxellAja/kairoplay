@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.kairoplay.app.data.local.KairoDatabase
 import com.kairoplay.app.data.local.SettingsStore
+import com.kairoplay.app.data.remote.AniListSource
 import com.kairoplay.app.data.remote.NetworkModule
 import com.kairoplay.app.data.repository.AnimeRepository
 import com.kairoplay.app.data.repository.LibraryRepository
@@ -26,7 +27,10 @@ class AppContainer(context: Context) {
         .fallbackToDestructiveMigration()
         .build()
 
-    val animeRepository = AnimeRepository(NetworkModule.createJikanApi(appContext.cacheDir))
+    val animeRepository = AnimeRepository(
+        aniList = AniListSource(NetworkModule.createAniListApi()),
+        jikan = NetworkModule.createJikanApi(appContext.cacheDir),
+    )
 
     val libraryRepository = LibraryRepository(database.libraryDao())
 

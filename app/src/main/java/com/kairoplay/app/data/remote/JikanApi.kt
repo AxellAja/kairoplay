@@ -20,12 +20,25 @@ interface JikanApi {
         @Query("sfw") sfw: Boolean = true,
     ): JikanListResponse<AnimeDto>
 
-    /** Peringkat anime terpopuler. [type]: tv, movie, ova, special, ona, music. */
+    /** Peringkat anime. [type]: tv, movie, ova, ...; [filter]: airing, upcoming, bypopularity, favorite. */
     @GET("top/anime")
     suspend fun topAnime(
         @Query("page") page: Int,
         @Query("limit") limit: Int = PAGE_SIZE,
         @Query("type") type: String? = null,
+        @Query("filter") filter: String? = null,
+        @Query("sfw") sfw: Boolean = true,
+    ): JikanListResponse<AnimeDto>
+
+    /** Jelajah anime tanpa kata kunci (mis. status=complete, order_by=members). */
+    @GET("anime")
+    suspend fun browseAnime(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int = PAGE_SIZE,
+        @Query("type") type: String? = null,
+        @Query("status") status: String? = null,
+        @Query("order_by") orderBy: String? = null,
+        @Query("sort") sort: String? = null,
         @Query("sfw") sfw: Boolean = true,
     ): JikanListResponse<AnimeDto>
 

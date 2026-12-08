@@ -9,6 +9,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kairoplay.app.data.model.HistoryItem
+import com.kairoplay.app.data.model.ProfileStats
 import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.GlassChip
@@ -63,6 +67,9 @@ import com.kairoplay.app.ui.components.GlassIconButton
 import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.components.GlassTextField
 import com.kairoplay.app.ui.components.LocalHazeState
+import com.kairoplay.app.ui.home.HomeContent
+import com.kairoplay.app.ui.home.HomeViewModel
+import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 import dev.chrisbanes.haze.HazeState
@@ -70,7 +77,7 @@ import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.launch
 
 /**
- * Layar utama dengan 4 tab: Sedang Tayang, Terpopuler, Watchlist, Riwayat.
+ * Layar utama dengan 4 tab: Beranda, Terpopuler, Watchlist, Riwayat.
  * Seluruh konten + latar aurora adalah SUMBER blur (Modifier.haze); header dan bottom bar kaca
  * melayang di atasnya dan mengaburkan apa pun yang ter-scroll di bawahnya.
  */
@@ -80,15 +87,17 @@ fun MainScreen(
     onPlayEpisode: (malId: Int, title: String, episode: Int, total: Int) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSchedule: () -> Unit,
+    onOpenList: (kind: ListKind, genre: String) -> Unit,
 ) {
     val catalogVm: CatalogViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val homeVm: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val watchlistVm: WatchlistViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val historyVm: HistoryViewModel = viewModel(factory = AppViewModelProvider.Factory)
 
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
-    var tab by rememberSaveable { mutableStateOf(MainTab.NOW) }
+    var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var showClearDialog by remember { mutableStateOf(false) }
 
     val hazeState = remember { HazeState() }
@@ -97,6 +106,7 @@ fun MainScreen(
     val bottomSpace = BottomBarHeight + 12.dp + navInset + 24.dp
 
     // Setiap tab punya state grid sendiri (tidak boleh dibagi saat transisi antar-tab).
+    val homeList = rememberLazyListState()
     val nowGrid = rememberLazyGridState()
     val topGrid = rememberLazyGridState()
     val nowSearchGrid = rememberLazyGridState()
@@ -107,6 +117,8 @@ fun MainScreen(
     val query by catalogVm.query.collectAsStateWithLifecycle()
     val watchItems by watchlistVm.items.collectAsStateWithLifecycle()
     val historyItems by historyVm.items.collectAsStateWithLifecycle()
+    val stats by homeVm.stats.collectAsStateWithLifecycle()
+    val homeSearching = query.trim().length >= 2
 
     val resumeEpisode: (HistoryItem) -> Unit = { item ->
         onPlayEpisode(
@@ -147,20 +159,39 @@ fun MainScreen(
                     label = "tabContent",
                 ) { current ->
                     when (current) {
-                        MainTab.NOW, MainTab.TOP -> CatalogContent(
-                            feed = if (current == MainTab.NOW) Feed.NOW else Feed.TOP,
+                        MainTab.HOME -> if (homeSearching) {
+                            // Mengetik di kolom cari -> tampilkan hasil pencarian menggantikan Beranda.
+                            CatalogContent(
+                                feed = Feed.NOW,
+                                viewModel = catalogVm,
+                                feedGrid = nowGrid,
+                                searchGrid = nowSearchGrid,
+                                contentPadding = gridPadding,
+                                onOpenAnime = onOpenAnime,
+                                onResetScroll = { scope.launch { nowSearchGrid.scrollToItem(0) } },
+                            )
+                        } else {
+                            HomeContent(
+                                viewModel = homeVm,
+                                listState = homeList,
+                                contentPadding = listPadding,
+                                onOpenAnime = onOpenAnime,
+                                onResume = resumeEpisode,
+                                onOpenHistory = { tab = MainTab.HISTORY },
+                                onOpenList = onOpenList,
+                            )
+                        }
+
+                        MainTab.TOP -> CatalogContent(
+                            feed = Feed.TOP,
                             viewModel = catalogVm,
-                            feedGrid = if (current == MainTab.NOW) nowGrid else topGrid,
-                            searchGrid = if (current == MainTab.NOW) nowSearchGrid else topSearchGrid,
+                            feedGrid = topGrid,
+                            searchGrid = topSearchGrid,
                             contentPadding = gridPadding,
                             onOpenAnime = onOpenAnime,
-                            continueItems = historyItems.orEmpty(),
-                            onResume = resumeEpisode,
                             onResetScroll = {
                                 scope.launch {
-                                    nowGrid.scrollToItem(0)
                                     topGrid.scrollToItem(0)
-                                    nowSearchGrid.scrollToItem(0)
                                     topSearchGrid.scrollToItem(0)
                                 }
                             },
@@ -195,6 +226,7 @@ fun MainScreen(
                         topSearchGrid.scrollToItem(0)
                     }
                 },
+                stats = stats,
                 watchlistCount = watchItems?.size ?: 0,
                 historyCount = historyItems?.size ?: 0,
                 onClearHistory = { showClearDialog = true },
@@ -249,6 +281,7 @@ private fun MainHeader(
     tab: MainTab,
     query: String,
     onQueryChange: (String) -> Unit,
+    stats: ProfileStats,
     watchlistCount: Int,
     historyCount: Int,
     onClearHistory: () -> Unit,
@@ -271,74 +304,78 @@ private fun MainHeader(
                 .padding(top = 8.dp, bottom = 14.dp)
                 .animateContentSize(),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassSurface(
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    tint = KairoColors.IceCyan,
-                    tintAlpha = 0.18f,
-                    borderAlpha = 0.7f,
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = KairoIcons.Play,
-                        contentDescription = null,
-                        tint = KairoColors.IceCyanSoft,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "KAIROPLAY",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = KairoColors.IceCyan,
-                    )
-                    AnimatedContent(
-                        targetState = tab.label,
-                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
-                        label = "headerTitle",
-                    ) { title ->
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = KairoColors.TextPrimary,
-                            maxLines = 1,
+            if (tab == MainTab.HOME) {
+                ProfileStrip(stats = stats, onOpenProfile = onOpenProfile, onOpenSchedule = onOpenSchedule)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlassSurface(
+                        modifier = Modifier.size(40.dp),
+                        shape = CircleShape,
+                        tint = KairoColors.IceCyan,
+                        tintAlpha = 0.18f,
+                        borderAlpha = 0.7f,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = KairoIcons.Play,
+                            contentDescription = null,
+                            tint = KairoColors.IceCyanSoft,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
-                }
-                if (tab == MainTab.HISTORY && historyCount > 0) {
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "KAIROPLAY",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = KairoColors.IceCyan,
+                        )
+                        AnimatedContent(
+                            targetState = tab.label,
+                            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+                            label = "headerTitle",
+                        ) { title ->
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = KairoColors.TextPrimary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    if (tab == MainTab.HISTORY && historyCount > 0) {
+                        GlassIconButton(
+                            icon = KairoIcons.ClearAll,
+                            contentDescription = "Hapus semua riwayat",
+                            onClick = onClearHistory,
+                            size = 40.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     GlassIconButton(
-                        icon = KairoIcons.ClearAll,
-                        contentDescription = "Hapus semua riwayat",
-                        onClick = onClearHistory,
+                        icon = KairoIcons.Calendar,
+                        contentDescription = "Jadwal rilis",
+                        onClick = onOpenSchedule,
                         size = 40.dp,
                     )
                     Spacer(Modifier.width(8.dp))
+                    GlassIconButton(
+                        icon = KairoIcons.Person,
+                        contentDescription = "Profil",
+                        onClick = onOpenProfile,
+                        size = 40.dp,
+                        active = true,
+                    )
                 }
-                GlassIconButton(
-                    icon = KairoIcons.Calendar,
-                    contentDescription = "Jadwal rilis",
-                    onClick = onOpenSchedule,
-                    size = 40.dp,
-                )
-                Spacer(Modifier.width(8.dp))
-                GlassIconButton(
-                    icon = KairoIcons.Person,
-                    contentDescription = "Profil",
-                    onClick = onOpenProfile,
-                    size = 40.dp,
-                    active = true,
-                )
             }
 
             when (tab) {
-                MainTab.NOW, MainTab.TOP -> {
+                MainTab.HOME, MainTab.TOP -> {
                     Spacer(Modifier.height(12.dp))
                     GlassTextField(
                         value = query,
                         onValueChange = onQueryChange,
-                        placeholder = "Cari anime…",
+                        placeholder = "Cari Anime Di Sini",
                         leadingIcon = KairoIcons.Search,
                         imeAction = ImeAction.Search,
                         height = 48.dp,
@@ -367,7 +404,7 @@ private fun MainHeader(
     }
 }
 
-/** Isi tab Sedang Tayang / Terpopuler. Jika kolom pencarian terisi (≥ 2 huruf) tampilkan hasil pencarian. */
+/** Isi tab Terpopuler, dan hasil pencarian (≥ 2 huruf) untuk Beranda maupun Terpopuler. */
 @Composable
 private fun CatalogContent(
     feed: Feed,
@@ -376,8 +413,6 @@ private fun CatalogContent(
     searchGrid: LazyGridState,
     contentPadding: PaddingValues,
     onOpenAnime: (Int) -> Unit,
-    continueItems: List<HistoryItem>,
-    onResume: (HistoryItem) -> Unit,
     onResetScroll: () -> Unit,
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -389,7 +424,7 @@ private fun CatalogContent(
     val trimmed = query.trim()
     val searching = trimmed.length >= 2
 
-    LaunchedEffect(feed, filter) { viewModel.ensureFeed(feed) }
+    LaunchedEffect(feed, filter, searching) { if (!searching) viewModel.ensureFeed(feed) }
 
     val state = if (searching) {
         search
@@ -415,14 +450,6 @@ private fun CatalogContent(
         },
         header = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                if (feed == Feed.NOW && !searching && continueItems.isNotEmpty()) {
-                    ContinueWatchingRow(
-                        items = continueItems,
-                        onOpen = { onOpenAnime(it.anime.malId) },
-                        onResume = onResume,
-                    )
-                    Spacer(Modifier.height(18.dp))
-                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(TypeFilter.entries) { option ->
                         GlassChip(
@@ -453,4 +480,75 @@ private fun CatalogContent(
             }
         },
     )
+}
+
+/** Header Beranda: avatar + level, nama peringkat, batang XP (ketuk membuka Profil), dan tombol jadwal rilis. */
+@Composable
+private fun ProfileStrip(
+    stats: ProfileStats,
+    onOpenProfile: () -> Unit,
+    onOpenSchedule: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .clickable(onClick = onOpenProfile),
+        ) {
+            GlassSurface(
+                modifier = Modifier.size(46.dp),
+                shape = CircleShape,
+                tint = KairoColors.IceCyan,
+                tintAlpha = 0.18f,
+                borderAlpha = 0.7f,
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = KairoIcons.Person,
+                    contentDescription = "Profil",
+                    tint = KairoColors.IceCyanSoft,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(KairoColors.IceCyan),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stats.level.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = KairoColors.OnCyan,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "${stats.rank} • Lv ${stats.level}",
+                style = MaterialTheme.typography.titleSmall,
+                color = KairoColors.TextPrimary,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(5.dp))
+            ProgressTrack(progress = stats.levelProgress)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = "${stats.xpIntoLevel} / ${stats.xpForNextLevel} XP",
+                style = MaterialTheme.typography.labelSmall,
+                color = KairoColors.TextSecondary,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        GlassIconButton(
+            icon = KairoIcons.Calendar,
+            contentDescription = "Jadwal rilis",
+            onClick = onOpenSchedule,
+            size = 40.dp,
+        )
+    }
 }

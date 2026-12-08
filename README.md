@@ -4,7 +4,8 @@ Kotlin + Jetpack Compose (Material 3) + Media3 ExoPlayer + Retrofit/OkHttp + Roo
 **Tanpa iklan pop-up**: tidak ada WebView, tidak ada SDK iklan; video diputar langsung oleh ExoPlayer.
 
 ## Fitur
-- 4 tab: **Sedang Tayang** (`/seasons/now`), **Terpopuler** (`/top/anime`), **Watchlist**, **Riwayat** (Jikan API v4).
+- 4 tab: **Beranda** (profil + level, Terakhir Ditonton, New Update Anime, Genres, Hot Anime, Completed Anime, bagian per genre), **Terpopuler**, **Watchlist**, **Riwayat**.
+- Sumber data: **AniList** (GraphQL) lebih dulu; jika gagal otomatis memakai **Jikan** (MyAnimeList) sebagai cadangan. Id anime selalu id MyAnimeList.
 - Pencarian langsung (debounce 450 ms) + filter cepat (Semua / TV / Movie / OVA / ONA).
 - Grid poster kaca: poster, judul, skor, jumlah episode/status, penanda watchlist & riwayat.
 - Halaman detail: poster, skor, status, genre, sinopsis, daftar episode, tombol **Lanjutkan Episode X**.
@@ -14,9 +15,9 @@ Kotlin + Jetpack Compose (Material 3) + Media3 ExoPlayer + Retrofit/OkHttp + Roo
 - `StreamProvider` terpisah: `resolveEpisodeStream(animeTitle, episodeNumber)` + stream cadangan + penanganan error/loading.
 
 ## Fitur tambahan (terinspirasi aplikasi referensi)
-- Beranda: baris **Lanjutkan Menonton** di atas daftar Sedang Tayang.
+- Beranda: baris **Terakhir Ditonton** (tombol putar langsung melanjutkan episode terakhir) dan tombol **Lihat Lainnya** di tiap bagian.
 - **Profil** lokal: level + XP dari jam menonton, statistik, daftar subscribe, riwayat terbaru.
-- **Jadwal rilis** mingguan (Jikan `/schedules`).
+- **Jadwal rilis** mingguan (AniList `airingSchedules`, dalam waktu setempat).
 - **Subscribe + notifikasi episode baru** (WorkManager tiap 3 jam; Android 13+ meminta izin notifikasi).
 - Detail: chip **rentang episode** untuk judul panjang.
 - Pemutar: **pilihan kualitas** (stream HLS multi-kualitas), **Lewati 85 dtk**, **putar otomatis** episode berikutnya,
@@ -66,7 +67,7 @@ KairoPlay/
             ├── KairoPlayApp.kt · MainActivity.kt
             ├── di/AppContainer.kt         (dependensi manual, tanpa Hilt)
             ├── data/
-            │   ├── remote/                (JikanApi, DTO, NetworkModule)
+            │   ├── remote/                (AniListApi, AniListSource, JikanApi, DTO, NetworkModule)
             │   ├── local/                 (Room: watchlist, riwayat, progres; DataStore: pengaturan)
             │   ├── model/                 (model domain + mapper)
             │   ├── repository/            (AnimeRepository, LibraryRepository)
@@ -85,5 +86,6 @@ KairoPlay/
 - Efek kaca nyata (blur latar) memakai library **Haze** (`dev.chrisbanes.haze:haze:1.1.1`) pada header, bottom bar,
   dan tombol melayang; elemen di dalam daftar memakai kaca tanpa blur (fill + kilau + border specular) agar tetap ringan.
 - Semua ikon ada di `ui/theme/KairoIcons.kt` — jika ada nama ikon yang tidak ditemukan, cukup ganti di satu file itu.
+- AniList dicoba lebih dulu (timeout ketat); bila jaringan gagal, AniList dilewati 60 detik dan Jikan dipakai.
 - Jikan dibatasi ±3 permintaan/detik; repository otomatis mengulang saat 429/5xx. Hasil duplikat dibuang (`distinctBy malId`).
 - `usesCleartextTraffic=true` agar URL stream `http://` milik Anda tetap bisa diputar. Hapus jika hanya memakai HTTPS.

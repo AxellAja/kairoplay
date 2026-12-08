@@ -19,12 +19,38 @@ object NetworkModule {
         explicitNulls = false
     }
 
+    /**
+     * AniList (sumber utama): timeout sengaja lebih ketat supaya cadangan (Jikan) cepat diambil
+     * jika AniList lambat. Permintaan POST tidak di-cache oleh OkHttp.
+     */
+    fun createAniListApi(): AniListApi {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .callTimeout(20, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val request = chain.request().newBuilder()
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "KairoPlay/1.0 (Android)")
+                    .build()
+                chain.proceed(request)
+            }
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(AniListApi.BASE_URL)
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(AniListApi::class.java)
+    }
+
     fun createJikanApi(cacheDir: File): JikanApi {
         val client = OkHttpClient.Builder()
             .cache(Cache(File(cacheDir, "http_cache"), 10L * 1024 * 1024))
-            .connectTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
-            .callTimeout(40, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val request = chain.request().newBuilder()
                     .header("Accept", "application/json")

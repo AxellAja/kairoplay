@@ -1,0 +1,117 @@
+package com.kairoplay.app.data.remote
+
+import retrofit2.http.Body
+import retrofit2.http.POST
+
+/**
+ * AniList GraphQL (https://graphql.anilist.co). Satu endpoint POST untuk semua query.
+ * Dipakai sebagai sumber data utama: cepat, dan satu permintaan bisa membawa banyak data.
+ */
+interface AniListApi {
+
+    @POST("/")
+    suspend fun query(@Body body: GraphQlRequest): GraphQlResponse
+
+    companion object {
+        const val BASE_URL = "https://graphql.anilist.co/"
+    }
+}
+
+/** Kumpulan query GraphQL. Tanda § diganti menjadi $ (menghindari template string Kotlin). */
+internal object AniListQueries {
+
+    private fun gql(text: String): String = text.replace('§', '$').trimIndent()
+
+    private const val MEDIA_FIELDS = """
+        fragment M on Media {
+          idMal
+          title { romaji english }
+          coverImage { large }
+          format
+          episodes
+          status
+          averageScore
+          genres
+          isAdult
+          nextAiringEpisode { episode airingAt }
+        }
+    """
+
+    /** Daftar anime berpaginasi dengan filter opsional. */
+    val MEDIA_PAGE: String = gql(
+        """
+        query (§page: Int, §perPage: Int, §sort: [MediaSort], §status: MediaStatus, §format: MediaFormat,
+               §genre: String, §tag: String, §search: String, §popMin: Int) {
+          Page(page: §page, perPage: §perPage) {
+            pageInfo { hasNextPage }
+            media(type: ANIME, isAdult: false, sort: §sort, status: §status, format: §format,
+                  genre: §genre, tag: §tag, search: §search, popularity_greater: §popMin) {
+              ...M
+            }
+          }
+        }
+        """ + MEDIA_FIELDS,
+    )
+
+    /** Episode yang baru tayang dalam rentang waktu (untuk "New Update Anime"), terbaru dulu. */
+    val RECENT_EPISODES: String = gql(
+        """
+        query (§page: Int, §perPage: Int, §from: Int, §to: Int) {
+          Page(page: §page, perPage: §perPage) {
+            pageInfo { hasNextPage }
+            airingSchedules(airingAt_greater: §from, airingAt_lesser: §to, sort: TIME_DESC) {
+              episode
+              airingAt
+              media { ...M }
+            }
+          }
+        }
+        """ + MEDIA_FIELDS,
+    )
+
+    /** Jadwal tayang dalam rentang waktu (untuk satu hari), urut jam tayang. */
+    val SCHEDULE: String = gql(
+        """
+        query (§page: Int, §perPage: Int, §from: Int, §to: Int) {
+          Page(page: §page, perPage: §perPage) {
+            pageInfo { hasNextPage }
+            airingSchedules(airingAt_greater: §from, airingAt_lesser: §to, sort: TIME) {
+              episode
+              airingAt
+              media { ...M }
+            }
+          }
+        }
+        """ + MEDIA_FIELDS,
+    )
+
+    /** Detail satu anime berdasarkan id MyAnimeList. */
+    val DETAIL: String = gql(
+        """
+        query (§idMal: Int) {
+          Media(idMal: §idMal, type: ANIME) {
+            ...M
+            description(asHtml: false)
+            season
+            seasonYear
+            startDate { year }
+            duration
+            studios(isMain: true) { nodes { name } }
+          }
+        }
+        """ + MEDIA_FIELDS,
+    )
+
+    /** Hanya data penghitung episode (ringan; dipakai detail dan worker notifikasi). */
+    val EPISODE_INFO: String = gql(
+        """
+        query (§idMal: Int) {
+          Media(idMal: §idMal, type: ANIME) {
+            status
+            episodes
+            nextAiringEpisode { episode airingAt }
+          }
+        }
+        """,
+    )
+}

@@ -18,6 +18,10 @@ data class Anime(
     val rating: String? = null,
     val genres: List<String> = emptyList(),
     val studios: List<String> = emptyList(),
+    /** Episode terbaru yang sudah tayang (dari jadwal tayang); null jika tidak diketahui. */
+    val latestEpisode: Int? = null,
+    /** True jika episode terbarunya baru tayang (≤ 2 hari) — memunculkan lencana "New". */
+    val isNew: Boolean = false,
 ) {
     val isAiring: Boolean
         get() = status?.contains("Currently", ignoreCase = true) == true
@@ -30,6 +34,8 @@ data class Anime(
             isAiring -> "Sedang tayang"
             status?.contains("Finished", ignoreCase = true) == true -> "Tamat"
             status?.contains("Not yet", ignoreCase = true) == true -> "Segera tayang"
+            status?.contains("Cancelled", ignoreCase = true) == true -> "Dibatalkan"
+            status?.contains("Hiatus", ignoreCase = true) == true -> "Hiatus"
             else -> "Status tidak diketahui"
         }
 
@@ -48,6 +54,15 @@ data class Anime(
             isMovie -> "Movie"
             episodes != null -> "${type ?: "TV"} • $episodes eps"
             else -> "${type ?: "TV"} • ? eps"
+        }
+
+    /** Teks lencana episode pada kartu: "Eps 10" (episode terbaru, atau total episode jika tamat). */
+    val episodeBadge: String?
+        get() = when {
+            isMovie -> null
+            latestEpisode != null && latestEpisode > 0 -> "Eps $latestEpisode"
+            episodes != null && episodes > 0 -> "Eps $episodes"
+            else -> null
         }
 
     val scoreLabel: String?

@@ -32,11 +32,11 @@ import com.kairoplay.app.ui.components.StateMessage
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 
-private const val SKELETON_COUNT = 8
+private const val SKELETON_COUNT = 9
 private const val PREFETCH_DISTANCE = 6
 
 /**
- * Grid poster responsif (kolom menyesuaikan lebar layar) yang menangani semua keadaan dalam satu
+ * Grid poster 3 kolom yang menangani semua keadaan dalam satu
  * LazyVerticalGrid: skeleton saat memuat, error + coba lagi, kosong, daftar, dan pemuatan halaman lanjutan.
  * [header] (opsional) tampil sebagai baris pertama sehingga ikut ter-scroll.
  */
@@ -72,11 +72,11 @@ fun AnimeGrid(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
+        columns = GridCells.Fixed(3),
         state = gridState,
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier.fillMaxSize(),
     ) {
         if (header != null) {
@@ -89,8 +89,8 @@ fun AnimeGrid(
                     ShimmerBox(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .aspectRatio(0.66f),
-                        shape = RoundedCornerShape(22.dp),
+                            .aspectRatio(0.56f),
+                        shape = RoundedCornerShape(16.dp),
                     )
                 }
             }

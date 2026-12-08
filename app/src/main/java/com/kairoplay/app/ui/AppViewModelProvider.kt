@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kairoplay.app.KairoPlayApp
 import com.kairoplay.app.ui.detail.DetailViewModel
+import com.kairoplay.app.ui.home.HomeViewModel
+import com.kairoplay.app.ui.list.ListViewModel
 import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.main.HistoryViewModel
 import com.kairoplay.app.ui.main.WatchlistViewModel
@@ -21,6 +23,18 @@ object AppViewModelProvider {
         initializer {
             val container = kairoApp().container
             CatalogViewModel(container.animeRepository, container.libraryRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            HomeViewModel(container.animeRepository, container.libraryRepository, container.profileRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            ListViewModel(
+                handle = createSavedStateHandle(),
+                repository = container.animeRepository,
+                library = container.libraryRepository,
+            )
         }
         initializer {
             WatchlistViewModel(kairoApp().container.libraryRepository)

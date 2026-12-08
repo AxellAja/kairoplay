@@ -1,5 +1,6 @@
 package com.kairoplay.app.util
 
+import com.kairoplay.app.data.remote.ApiException
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -11,15 +12,15 @@ import java.util.Locale
 /** Mengubah error teknis menjadi pesan Bahasa Indonesia yang ramah pengguna. */
 fun Throwable.toUserMessage(): String = when (this) {
     is HttpException -> when (code()) {
-        429 -> "Terlalu banyak permintaan ke Jikan. Tunggu beberapa detik lalu coba lagi."
+        429 -> "Terlalu banyak permintaan. Tunggu beberapa detik lalu coba lagi."
         404 -> "Data tidak ditemukan."
-        in 500..599 -> "Server Jikan sedang bermasalah (HTTP ${code()}). Coba lagi nanti."
+        in 500..599 -> "Server data sedang bermasalah (HTTP ${code()}). Coba lagi nanti."
         else -> "Permintaan gagal (HTTP ${code()})."
     }
-    is UnknownHostException, is ConnectException -> "Tidak ada koneksi internet."
-    is SocketTimeoutException -> "Koneksi lambat atau timeout. Coba lagi."
+    is UnknownHostException, is ConnectException -> "Tidak ada koneksi internet atau server data diblokir jaringan Anda."
+    is SocketTimeoutException -> "Server data tidak merespons. Coba lagi, atau ganti jaringan (Wi-Fi / data seluler)."
     is IOException -> "Gangguan jaringan. Periksa koneksi Anda."
-    is SerializationException -> "Format data dari server tidak dikenali."
+    is SerializationException, is ApiException -> "Data dari server tidak bisa dibaca. Coba lagi nanti."
     else -> message ?: "Terjadi kesalahan yang tidak terduga."
 }
 

@@ -24,6 +24,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kairoplay.app.ui.detail.DetailScreen
+import com.kairoplay.app.ui.list.ListKind
+import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.player.PlayerScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
@@ -38,6 +40,13 @@ object Routes {
     const val MAIN = "main"
     const val PROFILE = "profile"
     const val SCHEDULE = "schedule"
+
+    const val LIST_PATTERN = "list/{kind}?genre={genre}"
+
+    fun list(kind: ListKind, genre: String = ""): String = buildString {
+        append("list/").append(kind.name)
+        if (genre.isNotBlank()) append("?genre=").append(Uri.encode(genre))
+    }
 
     const val DETAIL_PATTERN = "detail/{malId}"
     fun detail(malId: Int): String = "detail/$malId"
@@ -113,6 +122,27 @@ fun KairoNavHost(
                     },
                     onOpenSchedule = {
                         navController.navigate(Routes.SCHEDULE) { launchSingleTop = true }
+                    },
+                    onOpenList = { kind, genre ->
+                        navController.navigate(Routes.list(kind, genre)) { launchSingleTop = true }
+                    },
+                )
+            }
+
+            composable(
+                route = Routes.LIST_PATTERN,
+                arguments = listOf(
+                    navArgument("kind") { type = NavType.StringType },
+                    navArgument("genre") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) {
+                ListScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAnime = { malId ->
+                        navController.navigate(Routes.detail(malId)) { launchSingleTop = true }
                     },
                 )
             }

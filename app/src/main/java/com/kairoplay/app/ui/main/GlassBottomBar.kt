@@ -34,7 +34,7 @@ import com.kairoplay.app.ui.theme.KairoIcons
 
 /** Empat tab utama aplikasi. */
 enum class MainTab(val label: String, val icon: ImageVector) {
-    NOW("Sedang Tayang", KairoIcons.Now),
+    HOME("Beranda", KairoIcons.Home),
     TOP("Terpopuler", KairoIcons.Top),
     WATCHLIST("Watchlist", KairoIcons.Watchlist),
     HISTORY("Riwayat", KairoIcons.History),

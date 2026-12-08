@@ -9,7 +9,7 @@ import com.kairoplay.app.data.remote.JikanListResponse
 
 fun AnimeDto.toDomain(): Anime = Anime(
     malId = malId,
-    title = titleEnglish?.takeIf { it.isNotBlank() } ?: title,
+    title = title.ifBlank { titleEnglish.orEmpty() },
     imageUrl = images?.webp?.largeImageUrl
         ?: images?.jpg?.largeImageUrl
         ?: images?.webp?.imageUrl

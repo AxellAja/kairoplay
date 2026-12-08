@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LiveTv
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * agar mudah diganti jika Anda ingin set ikon lain.
  */
 object KairoIcons {
+    val Home: ImageVector = Icons.Rounded.Home
     val Now: ImageVector = Icons.Rounded.LiveTv
     val Top: ImageVector = Icons.Rounded.EmojiEvents
     val Watchlist: ImageVector = Icons.Rounded.Bookmark

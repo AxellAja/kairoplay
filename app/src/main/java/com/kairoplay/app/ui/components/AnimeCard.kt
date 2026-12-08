@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -41,9 +43,13 @@ import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 
+/** Rasio poster pada kartu ringkas (grid 3 kolom). */
+const val PosterAspect = 0.70f
+
 /**
- * Kartu poster anime bergaya kaca: poster full-bleed, lencana skor di kiri atas, penanda
- * Watchlist/Riwayat di kanan atas, dan panel kaca di bawah berisi judul + jumlah/status episode.
+ * Kartu poster ringkas (grid 3 kolom): poster dengan sudut membulat dan tepi kaca, lencana
+ * "New" (kiri atas), skor (kanan atas), "Eps N" (kiri bawah), penanda Watchlist/Riwayat (kanan bawah),
+ * lalu judul 2 baris di bawah poster.
  */
 @Composable
 fun AnimeCard(
@@ -53,114 +59,179 @@ fun AnimeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.965f else 1f,
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "cardScale",
     )
     val edge = remember {
         Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.50f),
-                Color.White.copy(alpha = 0.06f),
-                KairoColors.IceCyan.copy(alpha = 0.25f),
+                Color.White.copy(alpha = 0.45f),
+                Color.White.copy(alpha = 0.05f),
+                KairoColors.IceCyan.copy(alpha = 0.22f),
             ),
         )
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(0.66f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(
-                elevation = 10.dp,
-                shape = shape,
-                ambientColor = KairoColors.IceCyan.copy(alpha = 0.35f),
-                spotColor = Color.Black,
-            )
-            .clip(shape)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 onClick = onClick,
-            )
-            .border(width = 1.dp, brush = edge, shape = shape),
+            ),
     ) {
-        PosterImage(
-            url = anime.imageUrl,
-            contentDescription = anime.title,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Scrim bawah agar teks selalu terbaca di atas poster apa pun.
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.40f to Color.Transparent,
-                        1f to Color(0xEE070A0F),
-                    ),
-                ),
-        )
-
-        // Lencana skor
-        anime.scoreLabel?.let { score ->
-            ScoreBadge(
-                score = score,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp),
-            )
-        }
-
-        // Penanda Watchlist / Riwayat
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (inWatchlist) CardMarker(icon = KairoIcons.Watchlist)
-            if (hasHistory) CardMarker(icon = KairoIcons.Play)
-        }
-
-        // Panel kaca informasi
-        GlassSurface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(8.dp),
-            shape = RoundedCornerShape(16.dp),
-            tintAlpha = 0.07f,
-            borderAlpha = 0.35f,
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Text(
-                    text = anime.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = KairoColors.TextPrimary,
-                    maxLines = 2,
-                    minLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                .aspectRatio(PosterAspect)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = shape,
+                    ambientColor = KairoColors.IceCyan.copy(alpha = 0.30f),
+                    spotColor = Color.Black,
                 )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = listOfNotNull(anime.episodeLabel, anime.statusShort).joinToString(" • "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = KairoColors.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                .clip(shape)
+                .border(width = 1.dp, brush = edge, shape = shape),
+        ) {
+            PosterImage(
+                url = anime.imageUrl,
+                contentDescription = anime.title,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Scrim bawah agar lencana "Eps" selalu terbaca.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.62f to Color.Transparent,
+                            1f to Color(0xD9070A0F),
+                        ),
+                    ),
+            )
+
+            if (anime.isNew) {
+                NewBadge(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp),
                 )
             }
+
+            anime.scoreLabel?.let { score ->
+                MiniScore(
+                    score = score,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp),
+                )
+            }
+
+            anime.episodeBadge?.let { label ->
+                GlassTag(
+                    text = label,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp),
+                )
+            }
+
+            if (inWatchlist || hasHistory) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (inWatchlist) CardMarker(icon = KairoIcons.Watchlist)
+                    if (hasHistory) CardMarker(icon = KairoIcons.Play)
+                }
+            }
         }
+
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = anime.title,
+            style = MaterialTheme.typography.labelMedium,
+            color = KairoColors.TextPrimary,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp),
+        )
+    }
+}
+
+/** Lencana "New" untuk episode yang baru tayang. */
+@Composable
+fun NewBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFFB7185), Color(0xFFF43F5E))))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = "New",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+        )
+    }
+}
+
+/** Skor kecil (bintang + angka) di atas poster. */
+@Composable
+fun MiniScore(score: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = KairoIcons.Star,
+            contentDescription = null,
+            tint = KairoColors.IceCyanSoft,
+            modifier = Modifier.size(11.dp),
+        )
+        Spacer(Modifier.width(2.dp))
+        Text(
+            text = score,
+            style = MaterialTheme.typography.labelSmall,
+            color = KairoColors.TextPrimary,
+        )
+    }
+}
+
+/** Tag kaca kecil di atas poster (mis. "Eps 10"). */
+@Composable
+fun GlassTag(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = KairoColors.TextPrimary,
+            maxLines = 1,
+        )
     }
 }
 
@@ -168,9 +239,9 @@ fun AnimeCard(
 private fun CardMarker(icon: ImageVector) {
     Box(
         modifier = Modifier
-            .size(26.dp)
+            .size(22.dp)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.5f))
+            .background(Color.Black.copy(alpha = 0.55f))
             .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -178,7 +249,7 @@ private fun CardMarker(icon: ImageVector) {
             imageVector = icon,
             contentDescription = null,
             tint = KairoColors.IceCyan,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(13.dp),
         )
     }
 }
