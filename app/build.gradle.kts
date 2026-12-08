@@ -18,6 +18,17 @@ android {
         versionName = "1.0.0"
     }
 
+    // Kunci debug TETAP (app/debug.keystore) agar APK hasil build di mana pun (laptop atau GitHub Actions)
+    // memakai tanda tangan yang sama dan bisa dipasang menimpa versi sebelumnya tanpa uninstall.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             // Minify dimatikan agar APK rilis aman tanpa uji tambahan.

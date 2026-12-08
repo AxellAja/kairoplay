@@ -13,6 +13,21 @@ Kotlin + Jetpack Compose (Material 3) + Media3 ExoPlayer + Retrofit/OkHttp + Roo
   kecepatan 0.5x–2x, fullscreen landscape, URL manual.
 - `StreamProvider` terpisah: `resolveEpisodeStream(animeTitle, episodeNumber)` + stream cadangan + penanganan error/loading.
 
+## Fitur tambahan (terinspirasi aplikasi referensi)
+- Beranda: baris **Lanjutkan Menonton** di atas daftar Sedang Tayang.
+- **Profil** lokal: level + XP dari jam menonton, statistik, daftar subscribe, riwayat terbaru.
+- **Jadwal rilis** mingguan (Jikan `/schedules`).
+- **Subscribe + notifikasi episode baru** (WorkManager tiap 3 jam; Android 13+ meminta izin notifikasi).
+- Detail: chip **rentang episode** untuk judul panjang.
+- Pemutar: **pilihan kualitas** (stream HLS multi-kualitas), **Lewati 85 dtk**, **putar otomatis** episode berikutnya,
+  **Picture-in-Picture** (tombol PiP atau tekan Home saat video berjalan).
+- Fitur yang butuh server (klan, komentar bersama, premium/donasi) sengaja tidak disertakan.
+
+## Build otomatis di GitHub (tanpa laptop)
+Workflow `.github/workflows/build-apk.yml` membangun APK setiap push ke `main` lalu menerbitkannya di
+**Releases > latest > KairoPlay.apk**. APK ditandatangani `app/debug.keystore` (kunci debug tetap), sehingga
+versi baru bisa dipasang menimpa versi lama. Untuk rilis publik, ganti dengan keystore pribadi Anda.
+
 ## Cara build di Android Studio
 1. Pasang **Android Studio Ladybug (2024.2.1)** atau lebih baru (JDK 17 sudah termasuk).
 2. `File > Open` → pilih folder `KairoPlay`. Tunggu *Gradle Sync* selesai (butuh internet untuk mengunduh dependensi).
