@@ -1,0 +1,188 @@
+package com.kairoplay.app.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kairoplay.app.ui.AppViewModelProvider
+import com.kairoplay.app.ui.components.AuroraBackground
+import com.kairoplay.app.ui.components.FlatCard
+import com.kairoplay.app.ui.components.FlatChip
+import com.kairoplay.app.ui.components.GlassButton
+import com.kairoplay.app.ui.components.GlassTextField
+import com.kairoplay.app.ui.components.GlassTopBar
+import com.kairoplay.app.ui.theme.KairoColors
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
+
+private val QualityChoices = listOf(0 to "Otomatis", 480 to "480p", 720 to "720p", 1080 to "1080p")
+
+/** Pengaturan: sumber video milik pengguna, pemutaran otomatis, kualitas, dan keterangan aplikasi. */
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val template by viewModel.streamTemplate.collectAsStateWithLifecycle()
+    val autoNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
+    val maxHeight by viewModel.maxVideoHeight.collectAsStateWithLifecycle()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
+        Column(modifier = Modifier.fillMaxSize()) {
+            GlassTopBar(title = "Pengaturan", onBack = onBack)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = navInset + 32.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                SourceCard(template = template, onSave = viewModel::saveTemplate)
+
+                SettingsCard(title = "Pemutar") {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Putar episode berikutnya otomatis",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = KairoColors.TextPrimary,
+                            )
+                            Text(
+                                text = "Setelah episode selesai, lanjut ke episode berikutnya.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = KairoColors.TextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = autoNext,
+                            onCheckedChange = viewModel::setAutoPlayNext,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = KairoColors.Blue,
+                                checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                            ),
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = "Kualitas video maksimum",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = KairoColors.TextPrimary,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        items(QualityChoices) { (height, label) ->
+                            FlatChip(
+                                label = label,
+                                selected = maxHeight == height,
+                                onClick = { viewModel.setMaxVideoHeight(height) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Hanya berlaku bila sumber video menyediakan beberapa kualitas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = KairoColors.TextTertiary,
+                    )
+                }
+
+                SettingsCard(title = "Tentang KairoPlay") {
+                    Text(
+                        text = "Data anime (judul, poster, skor, jadwal tayang) berasal dari AniList dan MyAnimeList (Jikan). " +
+                            "KairoPlay tidak menyediakan atau menyimpan video anime. Pemutar hanya memutar sumber " +
+                            "yang Anda atur sendiri di atas, dan tombol Trailer membuka trailer resmi di YouTube.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = KairoColors.TextSecondary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+    FlatCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = KairoColors.TextPrimary,
+            )
+            Spacer(Modifier.height(12.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SourceCard(template: String?, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
+
+    // Isi kolom dari penyimpanan sekali saja, saat nilai tersimpan pertama kali terbaca.
+    LaunchedEffect(template) {
+        if (template != null && text.isEmpty()) text = template
+    }
+
+    SettingsCard(title = "Sumber video") {
+        Text(
+            text = "Isi template URL milik server atau layanan berlisensi Anda. Placeholder yang tersedia: " +
+                "{title}, {slug}, {episode}, {episode2} (2 digit).\n" +
+                "Contoh: https://server-saya.example/{slug}/ep{episode2}/index.m3u8",
+            style = MaterialTheme.typography.bodySmall,
+            color = KairoColors.TextSecondary,
+        )
+        Spacer(Modifier.height(12.dp))
+        GlassTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                saved = false
+            },
+            placeholder = "https://…/{slug}/ep{episode2}/index.m3u8",
+        )
+        Spacer(Modifier.height(12.dp))
+        GlassButton(
+            text = if (saved) "Tersimpan ✓" else "Simpan template",
+            onClick = {
+                onSave(text)
+                saved = true
+            },
+            height = 46.dp,
+        )
+    }
+}

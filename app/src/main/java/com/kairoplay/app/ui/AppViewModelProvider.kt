@@ -7,14 +7,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kairoplay.app.KairoPlayApp
 import com.kairoplay.app.ui.detail.DetailViewModel
+import com.kairoplay.app.ui.history.HistoryViewModel
 import com.kairoplay.app.ui.home.HomeViewModel
 import com.kairoplay.app.ui.list.ListViewModel
 import com.kairoplay.app.ui.main.CatalogViewModel
-import com.kairoplay.app.ui.main.HistoryViewModel
-import com.kairoplay.app.ui.main.WatchlistViewModel
 import com.kairoplay.app.ui.player.PlayerViewModel
 import com.kairoplay.app.ui.profile.ProfileViewModel
 import com.kairoplay.app.ui.schedule.ScheduleViewModel
+import com.kairoplay.app.ui.settings.SettingsViewModel
+import com.kairoplay.app.ui.subscribed.SubscribedViewModel
 
 /** Satu factory untuk semua ViewModel; dependensi diambil dari AppContainer milik Application. */
 object AppViewModelProvider {
@@ -37,10 +38,18 @@ object AppViewModelProvider {
             )
         }
         initializer {
-            WatchlistViewModel(kairoApp().container.libraryRepository)
+            HistoryViewModel(kairoApp().container.libraryRepository)
         }
         initializer {
-            HistoryViewModel(kairoApp().container.libraryRepository)
+            val container = kairoApp().container
+            SubscribedViewModel(
+                animeRepository = container.animeRepository,
+                library = container.libraryRepository,
+                subscriptions = container.subscriptionRepository,
+            )
+        }
+        initializer {
+            SettingsViewModel(kairoApp().container.settings)
         }
         initializer {
             val container = kairoApp().container
@@ -63,7 +72,7 @@ object AppViewModelProvider {
         }
         initializer {
             val container = kairoApp().container
-            ScheduleViewModel(container.animeRepository, container.libraryRepository)
+            ScheduleViewModel(container.animeRepository, container.libraryRepository, container.subscriptionRepository)
         }
         initializer {
             val container = kairoApp().container

@@ -110,15 +110,6 @@ internal fun PlayerInfoPanel(
                         InfoPill(text = stream.sourceName)
                         InfoPill(text = stream.kind.name)
                     }
-                    if (stream.isFallback) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "Memakai stream cadangan (demo), bukan episode asli. Atur template sumber di " +
-                                "halaman Detail, atau daftarkan StreamSource Anda sendiri.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = KairoColors.TextTertiary,
-                        )
-                    }
                 }
             }
         }

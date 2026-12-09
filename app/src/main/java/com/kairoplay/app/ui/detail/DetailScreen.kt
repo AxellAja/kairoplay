@@ -1,6 +1,9 @@
 package com.kairoplay.app.ui.detail
 
 import android.Manifest
+import android.net.Uri
+import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -167,6 +170,13 @@ fun DetailScreen(
                             },
                             validateUrl = viewModel::validateManualUrl,
                             onSaveTemplate = viewModel::saveStreamTemplate,
+                            onOpenTrailer = { url ->
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                } catch (e: ActivityNotFoundException) {
+                                    Toast.makeText(context, "Tidak ada aplikasi untuk membuka trailer.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
                         )
                     }
                 }
@@ -229,6 +239,7 @@ private fun DetailBody(
     onPlayManual: (url: String, episode: Int) -> Unit,
     validateUrl: (String) -> String?,
     onSaveTemplate: (String) -> Unit,
+    onOpenTrailer: (String) -> Unit,
 ) {
     val continueEpisode = resolveContinueEpisode(history, progress, episodeCount)
     val finishedAll = history != null && episodeCount > 0 &&
@@ -283,6 +294,21 @@ private fun DetailBody(
             )
         }
 
+        anime.trailerUrl?.let { trailer ->
+            item(key = "trailer") {
+                GlassButton(
+                    text = "Tonton Trailer Resmi",
+                    onClick = { onOpenTrailer(trailer) },
+                    icon = KairoIcons.Movie,
+                    primary = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 10.dp),
+                )
+            }
+        }
+
         item(key = "synopsis") { SynopsisCard(anime) }
 
         item(key = "episodes-header") {
@@ -302,7 +328,7 @@ private fun DetailBody(
         } else if (episodeCount == 0) {
             item(key = "episodes-empty") {
                 Text(
-                    text = "Data episode belum tersedia dari Jikan. Gunakan tombol di atas atau URL manual di bawah.",
+                    text = "Data episode belum tersedia. Gunakan tombol di atas atau URL manual di bawah.",
                     style = MaterialTheme.typography.bodySmall,
                     color = KairoColors.TextTertiary,
                     modifier = Modifier.padding(horizontal = 16.dp),

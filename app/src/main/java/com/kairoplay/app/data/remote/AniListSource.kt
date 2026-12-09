@@ -62,7 +62,7 @@ class AniListSource(private val api: AniListApi) {
         val items = data.airingSchedules.orEmpty().mapNotNull { schedule ->
             val media = schedule.media ?: return@mapNotNull null
             val fresh = schedule.airingAt?.let { now - it <= NEW_WINDOW_SECONDS } ?: false
-            media.toDomain(latestEpisode = schedule.episode, isNew = fresh)
+            media.toDomain(latestEpisode = schedule.episode, isNew = fresh, airingAt = schedule.airingAt)
         }
         return PagedResult(
             items = items.distinctBy { it.malId },
@@ -81,7 +81,7 @@ class AniListSource(private val api: AniListApi) {
         val envelope = run(AniListQueries.SCHEDULE, vars).decode<AniPageEnvelope>()
         val data = envelope.page ?: throw ApiException("Data kosong dari AniList.")
         val items = data.airingSchedules.orEmpty().mapNotNull { schedule ->
-            schedule.media?.toDomain(latestEpisode = schedule.episode)
+            schedule.media?.toDomain(latestEpisode = schedule.episode, airingAt = schedule.airingAt)
         }
         return PagedResult(
             items = items.distinctBy { it.malId },
@@ -100,6 +100,28 @@ class AniListSource(private val api: AniListApi) {
         val envelope = run(AniListQueries.EPISODE_INFO, variables("idMal" to malId)).decode<AniMediaEnvelope>()
         val media = envelope.media ?: throw ApiException("Anime tidak ditemukan di AniList.")
         return media.airedEpisodes()
+    }
+
+    /** Data terbaru banyak anime sekaligus berdasarkan id MyAnimeList (maks. 50 per permintaan). */
+    suspend fun byIds(ids: List<Int>): List<Anime> {
+        if (ids.isEmpty()) return emptyList()
+        val result = mutableListOf<Anime>()
+        for (chunk in ids.distinct().chunked(50)) {
+            val vars = variables("ids" to chunk, "perPage" to chunk.size)
+            val envelope = run(AniListQueries.BY_IDS, vars).decode<AniPageEnvelope>()
+            val now = nowSeconds()
+            result += envelope.page?.media.orEmpty().mapNotNull { media ->
+                val anime = media.toDomain() ?: return@mapNotNull null
+                // Perkiraan episode terakhir tayang = jadwal episode berikutnya dikurangi 1 minggu.
+                val lastAired = media.nextAiringEpisode?.airingAt?.minus(7 * SECONDS_PER_DAY)
+                if (lastAired != null && lastAired <= now) {
+                    anime.copy(airingAt = lastAired, isNew = now - lastAired <= NEW_WINDOW_SECONDS)
+                } else {
+                    anime
+                }
+            }
+        }
+        return result
     }
 
     // ---------------- Internal ----------------
@@ -125,7 +147,10 @@ class AniListSource(private val api: AniListApi) {
                 is Long -> put(key, value)
                 is Boolean -> put(key, value)
                 is String -> put(key, value)
-                is List<*> -> put(key, JsonArray(value.map { JsonPrimitive(it.toString()) }))
+                is List<*> -> put(
+                    key,
+                    JsonArray(value.map { item -> if (item is Number) JsonPrimitive(item) else JsonPrimitive(item.toString()) }),
+                )
                 else -> throw IllegalArgumentException("Tipe variabel tidak didukung: $key")
             }
         }

@@ -31,30 +31,3 @@ class TemplateStreamSource(private val settings: SettingsStore) : StreamSource {
             .replace("{episode}", request.episodeNumber.toString())
     }
 }
-
-/**
- * Sumber cadangan yang aman: stream uji publik (bukan episode anime sebenarnya) supaya pemutar,
- * riwayat, dan alur aplikasi selalu bisa diuji meski belum ada provider yang terhubung.
- */
-class DemoStreamSource : StreamSource {
-
-    override val name: String = NAME
-    override val isFallback: Boolean = true
-
-    override suspend fun resolve(request: StreamRequest): String =
-        STREAM_URLS[(request.episodeNumber - 1).mod(STREAM_URLS.size)]
-
-    companion object {
-        const val NAME = "Stream demo"
-
-        val STREAM_URLS: List<String> = listOf(
-            // HLS (.m3u8)
-            "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
-            "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8",
-            // Progressive (.mp4)
-            "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-            "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-            "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
-        )
-    }
-}

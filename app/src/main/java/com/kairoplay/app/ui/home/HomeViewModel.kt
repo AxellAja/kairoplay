@@ -53,6 +53,9 @@ class HomeViewModel(
     val historyIds: StateFlow<Set<Int>> = library.historyIds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    private val _banner = MutableStateFlow(PagedState())
+    val banner: StateFlow<PagedState> = _banner.asStateFlow()
+
     private val _recent = MutableStateFlow(PagedState())
     val recent: StateFlow<PagedState> = _recent.asStateFlow()
 
@@ -66,10 +69,13 @@ class HomeViewModel(
     val genres: StateFlow<Map<String, PagedState>> = _genres.asStateFlow()
 
     init {
+        loadBanner()
         loadRecent(append = false)
         loadHot()
         loadCompleted()
     }
+
+    fun loadBanner() = loadInto(_banner, append = false) { page -> repository.trending(page, perPage = BANNER_PER_PAGE) }
 
     fun loadRecent(append: Boolean) = loadInto(_recent, append) { page ->
         repository.recentUpdates(page, perPage = RECENT_PER_PAGE)
@@ -151,6 +157,7 @@ class HomeViewModel(
     }
 
     private companion object {
+        const val BANNER_PER_PAGE = 8
         const val RECENT_PER_PAGE = 30
         const val HOT_PER_PAGE = 8
         const val COMPLETED_PER_PAGE = 15

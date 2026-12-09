@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.util.formatCompact
 
 /** Rasio poster pada kartu ringkas (grid 3 kolom). */
 const val PosterAspect = 0.70f
@@ -161,6 +162,27 @@ fun AnimeCard(
         }
 
         Spacer(Modifier.height(6.dp))
+        anime.popularity?.let { count ->
+            Row(
+                modifier = Modifier.padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = KairoIcons.Eye,
+                    contentDescription = null,
+                    tint = KairoColors.TextTertiary,
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = formatCompact(count),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = KairoColors.TextTertiary,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+        }
         Text(
             text = anime.title,
             style = MaterialTheme.typography.labelMedium,
@@ -179,7 +201,7 @@ fun NewBadge(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFFFB7185), Color(0xFFF43F5E))))
+            .background(Brush.horizontalGradient(listOf(KairoColors.Blue, Color(0xFF1D5FE0))))
             .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
         Text(

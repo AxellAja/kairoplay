@@ -75,6 +75,19 @@ interface LibraryDao {
     @Query("DELETE FROM episode_progress WHERE malId = :malId")
     suspend fun removeEpisodeProgress(malId: Int)
 
+    @Query("DELETE FROM episode_progress WHERE malId = :malId AND episode = :episode")
+    suspend fun removeEpisodeProgressItem(malId: Int, episode: Int)
+
+    /** Log semua episode yang pernah dibuka (terbaru dulu), lengkap dengan judul dan poster. */
+    @Query(
+        "SELECT p.malId AS malId, h.title AS title, h.imageUrl AS imageUrl, p.episode AS episode, " +
+            "p.positionMs AS positionMs, p.durationMs AS durationMs, p.completed AS completed, " +
+            "p.updatedAt AS updatedAt " +
+            "FROM episode_progress AS p INNER JOIN anime_history AS h ON h.malId = p.malId " +
+            "ORDER BY p.updatedAt DESC",
+    )
+    fun observeEpisodeLog(): Flow<List<EpisodeLogRow>>
+
     @Query("DELETE FROM episode_progress")
     suspend fun clearEpisodeProgress()
 

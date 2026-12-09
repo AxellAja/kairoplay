@@ -97,6 +97,7 @@ private enum class SeekHint(val label: String) {
 @Composable
 fun PlayerScreen(
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: PlayerViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
@@ -415,14 +416,12 @@ fun PlayerScreen(
                 if (errorMessage != null && !inPip) {
                     PlayerErrorCard(
                         message = errorMessage,
+                        title = if (resolveError != null) "Sumber video belum tersedia" else "Video tidak dapat diputar",
                         onRetry = {
                             snapshot.error = null
                             viewModel.retry()
                         },
-                        onFallback = {
-                            snapshot.error = null
-                            viewModel.useNextFallback()
-                        },
+                        onOpenSettings = onOpenSettings,
                         onBack = onBack,
                         modifier = Modifier.align(Alignment.Center),
                     )
@@ -687,9 +686,10 @@ private fun SeekHintBubble(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PlayerErrorCard(
+    title: String,
     message: String,
     onRetry: () -> Unit,
-    onFallback: () -> Unit,
+    onOpenSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -717,7 +717,7 @@ private fun PlayerErrorCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Video tidak dapat diputar",
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = KairoColors.TextPrimary,
                 )
@@ -737,8 +737,8 @@ private fun PlayerErrorCard(
                     height = 40.dp,
                 )
                 GlassButton(
-                    text = "Stream cadangan",
-                    onClick = onFallback,
+                    text = "Pengaturan",
+                    onClick = onOpenSettings,
                     primary = false,
                     height = 40.dp,
                 )

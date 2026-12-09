@@ -10,7 +10,6 @@ import com.kairoplay.app.data.repository.AnimeRepository
 import com.kairoplay.app.data.repository.LibraryRepository
 import com.kairoplay.app.data.repository.ProfileRepository
 import com.kairoplay.app.data.repository.SubscriptionRepository
-import com.kairoplay.app.data.stream.DemoStreamSource
 import com.kairoplay.app.data.stream.StreamProvider
 import com.kairoplay.app.data.stream.TemplateStreamSource
 
@@ -39,13 +38,12 @@ class AppContainer(context: Context) {
     val profileRepository = ProfileRepository(database.libraryDao(), database.subscriptionDao())
 
     /**
-     * Urutan sumber stream: tambahkan sumber Anda sendiri DI ANTARA keduanya
-     * (implementasikan StreamSource lalu masukkan ke daftar ini). DemoStreamSource harus tetap terakhir.
+     * Urutan sumber stream: tambahkan sumber Anda sendiri (server pribadi / layanan berlisensi) ke daftar ini
+     * dengan mengimplementasikan StreamSource. Tidak ada video demo: tanpa sumber, pemutar menampilkan petunjuk.
      */
     val streamProvider = StreamProvider(
         sources = listOf(
             TemplateStreamSource(settings),
-            DemoStreamSource(),
         ),
     )
 }

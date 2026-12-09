@@ -106,15 +106,6 @@ class PlayerViewModel(
 
     fun retry() = load()
 
-    /** Pindah ke stream cadangan berikutnya (mis. setelah stream sebelumnya gagal diputar). */
-    fun useNextFallback() {
-        loadJob?.cancel()
-        val currentUrl = (_state.value as? PlayerUiState.Ready)?.stream?.url
-        val next = streamProvider.nextFallbackStream(currentUrl)
-        loadCounter++
-        _state.value = PlayerUiState.Ready(next, 0L, loadCounter)
-    }
-
     fun validateManualUrl(raw: String): String? = when (val result = streamProvider.resolveManualUrl(raw)) {
         is StreamResult.Success -> null
         is StreamResult.Failure -> result.message

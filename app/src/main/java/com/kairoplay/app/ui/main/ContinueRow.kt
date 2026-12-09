@@ -1,10 +1,15 @@
 package com.kairoplay.app.ui.main
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,22 +23,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kairoplay.app.data.model.HistoryItem
-import com.kairoplay.app.ui.components.GlassIconButton
-import com.kairoplay.app.ui.components.GlassSurface
+import com.kairoplay.app.ui.components.GlassTag
 import com.kairoplay.app.ui.components.PosterImage
 import com.kairoplay.app.ui.theme.KairoColors
-import com.kairoplay.app.ui.theme.KairoIcons
 
-/** Jumlah maksimum kartu pada baris Lanjutkan Menonton. */
-private const val MAX_CONTINUE_ITEMS = 10
+/** Jumlah maksimum kartu pada baris Terakhir Ditonton. */
+private const val MAX_CONTINUE_ITEMS = 12
 
 /**
- * Baris horizontal "Lanjutkan Menonton" di atas beranda: poster kecil, judul, episode terakhir,
- * batang progres, dan tombol putar yang langsung membuka episode terakhir pada posisi tersimpan.
+ * Baris horizontal "Terakhir Ditonton" ala aplikasi referensi: thumbnail lebar, label "Eps N",
+ * garis progres merah di tepi bawah, dan judul di bawahnya. Ketuk = lanjutkan episode terakhir.
  */
 @Composable
 fun ContinueWatchingRow(
@@ -52,6 +57,7 @@ fun ContinueWatchingRow(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = KairoColors.TextPrimary,
+                modifier = Modifier.padding(horizontal = horizontalPadding),
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -60,68 +66,70 @@ fun ContinueWatchingRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items = items.take(MAX_CONTINUE_ITEMS), key = { it.anime.malId }) { item ->
-                ContinueCard(
-                    item = item,
-                    onOpen = { onOpen(item) },
-                    onResume = { onResume(item) },
-                )
+                ContinueThumb(item = item, onClick = { onResume(item) })
             }
         }
     }
 }
 
 @Composable
-private fun ContinueCard(
-    item: HistoryItem,
-    onOpen: () -> Unit,
-    onResume: () -> Unit,
-) {
-    GlassSurface(
-        modifier = Modifier.width(272.dp),
-        shape = RoundedCornerShape(22.dp),
-        tintAlpha = 0.08f,
-        shadowElevation = 8.dp,
-        onClick = onOpen,
+private fun ContinueThumb(item: HistoryItem, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .width(164.dp)
+            .clickable(onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.62f)
+                .clip(shape),
         ) {
             PosterImage(
                 url = item.anime.imageUrl,
                 contentDescription = item.anime.title,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
                 modifier = Modifier
-                    .width(58.dp)
-                    .height(82.dp)
-                    .clip(RoundedCornerShape(14.dp)),
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.45f to Color.Transparent,
+                            1f to Color(0xCC000000),
+                        ),
+                    ),
             )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.anime.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = KairoColors.TextPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            GlassTag(
+                text = "Eps ${item.lastEpisode}",
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 6.dp, bottom = 8.dp),
+            )
+            // Garis progres tonton (merah) di tepi bawah thumbnail.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Color.White.copy(alpha = 0.25f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(item.progress.coerceIn(0.03f, 1f))
+                        .background(KairoColors.Progress),
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Episode ${item.lastEpisode}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = KairoColors.IceCyanSoft,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.height(8.dp))
-                ProgressTrack(progress = item.progress)
             }
-            Spacer(Modifier.width(8.dp))
-            GlassIconButton(
-                icon = KairoIcons.Play,
-                contentDescription = "Lanjutkan Episode ${item.lastEpisode}",
-                onClick = onResume,
-                size = 42.dp,
-                active = true,
-            )
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = item.anime.title,
+            style = MaterialTheme.typography.labelLarge,
+            color = KairoColors.TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

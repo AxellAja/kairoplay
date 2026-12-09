@@ -33,6 +33,8 @@ internal object AniListQueries {
           averageScore
           genres
           isAdult
+          bannerImage
+          popularity
           nextAiringEpisode { episode airingAt }
         }
     """
@@ -92,11 +94,25 @@ internal object AniListQueries {
           Media(idMal: §idMal, type: ANIME) {
             ...M
             description(asHtml: false)
+            trailer { id site }
             season
             seasonYear
             startDate { year }
             duration
             studios(isMain: true) { nodes { name } }
+          }
+        }
+        """ + MEDIA_FIELDS,
+    )
+
+    /** Banyak anime sekaligus berdasarkan id MyAnimeList. */
+    val BY_IDS: String = gql(
+        """
+        query (§ids: [Int], §perPage: Int) {
+          Page(page: 1, perPage: §perPage) {
+            media(idMal_in: §ids, type: ANIME) {
+              ...M
+            }
           }
         }
         """ + MEDIA_FIELDS,

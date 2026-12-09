@@ -4,6 +4,7 @@ import com.kairoplay.app.data.local.AnimeHistoryEntity
 import com.kairoplay.app.data.local.EpisodeProgressEntity
 import com.kairoplay.app.data.local.LibraryDao
 import com.kairoplay.app.data.model.Anime
+import com.kairoplay.app.data.model.EpisodeLogItem
 import com.kairoplay.app.data.model.EpisodeProgress
 import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.data.model.toAnime
@@ -40,6 +41,24 @@ class LibraryRepository(private val dao: LibraryDao) {
     val history: Flow<List<HistoryItem>> = dao.observeHistory().map { list -> list.map { it.toHistoryItem() } }
 
     val historyIds: Flow<Set<Int>> = dao.observeHistoryIds().map { it.toSet() }
+
+    /** Mode "Multi": setiap episode yang pernah dibuka sebagai satu baris. */
+    val episodeLog: Flow<List<EpisodeLogItem>> = dao.observeEpisodeLog().map { rows ->
+        rows.map { row ->
+            EpisodeLogItem(
+                malId = row.malId,
+                title = row.title,
+                imageUrl = row.imageUrl,
+                episode = row.episode,
+                positionMs = row.positionMs,
+                durationMs = row.durationMs,
+                completed = row.completed,
+                updatedAt = row.updatedAt,
+            )
+        }
+    }
+
+    suspend fun removeEpisodeLog(malId: Int, episode: Int) = dao.removeEpisodeProgressItem(malId, episode)
 
     fun historyFor(malId: Int): Flow<HistoryItem?> = dao.observeHistoryFor(malId).map { it?.toHistoryItem() }
 

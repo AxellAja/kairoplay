@@ -11,10 +11,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import retrofit2.HttpException
 import java.io.IOException
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.TemporalAdjusters
 
 /**
  * Sumber data katalog. AniList dipakai lebih dulu (cepat, satu permintaan bisa membawa banyak data);
@@ -52,10 +50,16 @@ class AnimeRepository(
         fallback = { jikan.seasonsNow(page = page, limit = perPage).toPaged() },
     )
 
-    /** "Hot Anime": yang paling ramai dibicarakan saat ini. */
-    suspend fun hot(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+    /** Sedang ramai dibicarakan (untuk banner Beranda). */
+    suspend fun trending(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
         primary = { aniList.media(page, perPage, sort = "TRENDING_DESC") },
         fallback = { jikan.topAnime(page = page, limit = perPage, filter = "airing").toPaged() },
+    )
+
+    /** "Hot Anime": anime yang sedang tayang dan paling populer. */
+    suspend fun hot(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "POPULARITY_DESC", status = "RELEASING") },
+        fallback = { jikan.seasonsNow(page = page, limit = perPage).toPaged() },
     )
 
     /** "Completed Anime": serial TV yang sudah tamat, yang baru selesai lebih dulu. */
@@ -81,16 +85,20 @@ class AnimeRepository(
         fallback = null,
     )
 
-    /** Jadwal tayang satu hari pada pekan ini ([day] = "monday".."sunday"), dalam waktu setempat. */
-    suspend fun schedule(day: String, page: Int): Result<PagedResult<Anime>> = sourced(
+    /** Jadwal tayang pada satu tanggal (waktu setempat), urut jam tayang. */
+    suspend fun schedule(date: LocalDate, page: Int): Result<PagedResult<Anime>> = sourced(
         primary = {
             val zone = ZoneId.systemDefault()
-            val monday = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val date = monday.plusDays(DayOfWeek.valueOf(day.uppercase()).ordinal.toLong())
             val from = date.atStartOfDay(zone).toEpochSecond()
-            aniList.schedule(page, PAGE, from, from + SECONDS_PER_DAY)
+            aniList.schedule(page, SCHEDULE_PAGE, from, date.plusDays(1).atStartOfDay(zone).toEpochSecond())
         },
-        fallback = { jikan.schedule(day = day, page = page).toPaged() },
+        fallback = { jikan.schedule(day = date.dayOfWeek.name.lowercase(), page = page).toPaged() },
+    )
+
+    /** Data terbaru banyak anime sekaligus (untuk tab Subscribed). Tanpa cadangan: gagal = tampilkan data lokal. */
+    suspend fun byIds(ids: List<Int>): Result<List<Anime>> = sourced(
+        primary = { aniList.byIds(ids) },
+        fallback = null,
     )
 
     suspend fun search(query: String, page: Int, type: String?): Result<PagedResult<Anime>> = sourced(
@@ -195,8 +203,8 @@ class AnimeRepository(
     private companion object {
         const val PAGE = 24
         const val RECENT_PAGE = 30
+        const val SCHEDULE_PAGE = 50
         const val COMPLETED_MIN_POPULARITY = 4_000
-        const val SECONDS_PER_DAY = 86_400L
         const val PRIMARY_RETRIES = 1
         const val FALLBACK_RETRIES = 2
         const val BLOCK_MS = 60_000L

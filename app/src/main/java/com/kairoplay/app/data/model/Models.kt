@@ -22,6 +22,14 @@ data class Anime(
     val latestEpisode: Int? = null,
     /** True jika episode terbarunya baru tayang (≤ 2 hari) — memunculkan lencana "New". */
     val isNew: Boolean = false,
+    /** Waktu tayang episode (detik epoch) dari jadwal tayang; null jika tidak diketahui. */
+    val airingAt: Long? = null,
+    /** Tautan trailer resmi (YouTube/Dailymotion) bila tersedia. */
+    val trailerUrl: String? = null,
+    /** Gambar banner lebar (untuk carousel Beranda). */
+    val bannerUrl: String? = null,
+    /** Jumlah pengguna yang memasukkan anime ini ke daftar mereka di AniList (ukuran popularitas). */
+    val popularity: Int? = null,
 ) {
     val isAiring: Boolean
         get() = status?.contains("Currently", ignoreCase = true) == true
@@ -85,6 +93,25 @@ data class HistoryItem(
 ) {
     val progress: Float
         get() = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+}
+
+/** Satu baris log episode (mode "Multi" di Riwayat): satu episode = satu baris. */
+data class EpisodeLogItem(
+    val malId: Int,
+    val title: String,
+    val imageUrl: String?,
+    val episode: Int,
+    val positionMs: Long,
+    val durationMs: Long,
+    val completed: Boolean,
+    val updatedAt: Long,
+) {
+    val progress: Float
+        get() = when {
+            completed -> 1f
+            durationMs > 0L -> (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+            else -> 0f
+        }
 }
 
 /** Progres satu episode (dipakai untuk menandai episode yang sudah dibuka/selesai). */

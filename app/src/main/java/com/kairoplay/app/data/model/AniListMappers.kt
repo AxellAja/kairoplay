@@ -13,7 +13,7 @@ private val BLANK_LINES = Regex("\n{3,}")
  * [latestEpisode]/[isNew] diisi pemanggil bila diketahui dari jadwal tayang; jika tidak,
  * episode terbaru diturunkan dari `nextAiringEpisode - 1`.
  */
-fun AniMedia.toDomain(latestEpisode: Int? = null, isNew: Boolean = false): Anime? {
+fun AniMedia.toDomain(latestEpisode: Int? = null, isNew: Boolean = false, airingAt: Long? = null): Anime? {
     val id = idMal ?: return null
     if (isAdult == true) return null
     val name = title?.romaji?.takeIf { it.isNotBlank() }
@@ -37,6 +37,10 @@ fun AniMedia.toDomain(latestEpisode: Int? = null, isNew: Boolean = false): Anime
         studios = studios?.nodes.orEmpty().mapNotNull { it.name?.takeIf { n -> n.isNotBlank() } },
         latestEpisode = latestEpisode ?: derivedLatest,
         isNew = isNew,
+        airingAt = airingAt,
+        trailerUrl = trailerLink(trailer?.site, trailer?.id),
+        bannerUrl = bannerImage?.takeIf { it.isNotBlank() },
+        popularity = popularity?.takeIf { it > 0 },
     )
 }
 
@@ -47,6 +51,15 @@ fun AniMedia.airedEpisodes(): Int {
         next != null -> (next - 1).coerceAtLeast(0)
         status == "NOT_YET_RELEASED" -> 0
         else -> episodes ?: 0
+    }
+}
+
+private fun trailerLink(site: String?, id: String?): String? {
+    if (id.isNullOrBlank()) return null
+    return when (site?.lowercase()) {
+        "youtube" -> "https://www.youtube.com/watch?v=$id"
+        "dailymotion" -> "https://www.dailymotion.com/video/$id"
+        else -> null
     }
 }
 

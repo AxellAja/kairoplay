@@ -4,8 +4,14 @@ import androidx.compose.ui.graphics.Color
 
 /** Palet Liquid Glass KairoPlay: latar gelap bergradasi + aksen ice cyan. */
 object KairoColors {
-    val BgTop = Color(0xFF090B10)
-    val BgBottom = Color(0xFF0E1118)
+    val BgTop = Color(0xFF111214)
+    val BgBottom = Color(0xFF17181B)
+
+    /** Permukaan kartu datar (bergaya Wibuku) dan penanda progres tonton. */
+    val Surface = Color(0xFF232427)
+    val SurfaceHigh = Color(0xFF2D2F33)
+    val Progress = Color(0xFFEF4444)
+    val Blue = Color(0xFF2F7BFF)
 
     val IceCyan = Color(0xFF38BDF8)
     val IceCyanSoft = Color(0xFF7DD3FC)

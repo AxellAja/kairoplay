@@ -57,3 +57,15 @@ data class EpisodeProgressEntity(
     val completed: Boolean,
     val updatedAt: Long,
 )
+
+/** Hasil gabungan progres episode + judul (untuk mode "Multi" di tab Riwayat); bukan tabel. */
+data class EpisodeLogRow(
+    val malId: Int,
+    val title: String,
+    val imageUrl: String?,
+    val episode: Int,
+    val positionMs: Long,
+    val durationMs: Long,
+    val completed: Boolean,
+    val updatedAt: Long,
+)

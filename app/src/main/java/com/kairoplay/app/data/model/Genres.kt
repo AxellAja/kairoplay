@@ -56,9 +56,11 @@ object Genres {
 
     /** Genre yang ditampilkan sebagai bagian di Beranda (dimuat saat digulir ke sana). */
     val homeSections: List<GenreSpec> = listOf(
-        t("Isekai"),
-        g("Romance"),
         g("Action"),
+        g("Mecha"),
+        g("Thriller"),
+        g("Romance"),
+        t("Isekai"),
     )
 
     fun byLabel(label: String): GenreSpec? = all.firstOrNull { it.label.equals(label, ignoreCase = true) }

@@ -1,6 +1,9 @@
 package com.kairoplay.app.ui.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,15 +18,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,49 +45,74 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kairoplay.app.R
 import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.data.model.Genres
 import com.kairoplay.app.data.model.HistoryItem
+import com.kairoplay.app.data.model.ProfileStats
 import com.kairoplay.app.ui.components.AnimeCard
+import com.kairoplay.app.ui.components.FlatCard
 import com.kairoplay.app.ui.components.GlassButton
+import com.kairoplay.app.ui.components.GlassChip
 import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.components.GlassTag
+import com.kairoplay.app.ui.components.GlassTextField
 import com.kairoplay.app.ui.components.MiniScore
 import com.kairoplay.app.ui.components.NewBadge
 import com.kairoplay.app.ui.components.PosterImage
+import com.kairoplay.app.ui.components.SectionError
 import com.kairoplay.app.ui.components.SectionHeader
 import com.kairoplay.app.ui.components.ShimmerBox
+import com.kairoplay.app.ui.components.StatusPill
 import com.kairoplay.app.ui.list.ListKind
+import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.main.ContinueWatchingRow
 import com.kairoplay.app.ui.main.PagedState
+import com.kairoplay.app.ui.main.ProgressTrack
+import com.kairoplay.app.ui.main.TypeFilter
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.util.formatThousands
+import kotlinx.coroutines.delay
 
 private const val COLUMNS = 3
 private const val RECENT_STEP = 12
 private const val COMPLETED_COUNT = 12
-private const val GENRE_COUNT = 6
+private const val GENRE_ROW_COUNT = 10
+private const val BANNER_COUNT = 5
+private const val BANNER_AUTOPLAY_MS = 5_000L
+private val GenreCardWidth = 150.dp
 
 /**
- * Beranda panjang ala aplikasi referensi: Terakhir Ditonton, New Update Anime (grid 3 kolom + Show More),
- * Genres, Hot Anime (peringkat #1–#3), Completed Anime, lalu bagian per genre.
+ * Beranda panjang ala aplikasi referensi: kartu profil, kolom cari (menempel di atas saat digulir),
+ * banner carousel, Terakhir Ditonton, New Update Anime, Genres, Hot Anime, Completed Anime, lalu
+ * bagian per genre. Saat kolom cari berisi ≥ 2 huruf, isi Beranda diganti hasil pencarian.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeContent(
     viewModel: HomeViewModel,
+    catalog: CatalogViewModel,
     listState: LazyListState,
     contentPadding: PaddingValues,
+    displayName: String,
     onOpenAnime: (Int) -> Unit,
     onResume: (HistoryItem) -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenSubscribed: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenList: (kind: ListKind, genre: String) -> Unit,
 ) {
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val banner by viewModel.banner.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val hot by viewModel.hot.collectAsStateWithLifecycle()
     val completed by viewModel.completed.collectAsStateWithLifecycle()
@@ -88,13 +121,126 @@ fun HomeContent(
     val watchlistIds by viewModel.watchlistIds.collectAsStateWithLifecycle()
     val historyIds by viewModel.historyIds.collectAsStateWithLifecycle()
 
+    val query by catalog.query.collectAsStateWithLifecycle()
+    val filter by catalog.filter.collectAsStateWithLifecycle()
+    val search by catalog.search.collectAsStateWithLifecycle()
+    val trimmed = query.trim()
+    val searching = trimmed.length >= 2
+
     var recentVisible by rememberSaveable { mutableIntStateOf(RECENT_STEP) }
+
+    // Mulai/berhenti mencari -> kembali ke atas supaya hasil (atau Beranda) terlihat dari awal.
+    LaunchedEffect(searching) { listState.scrollToItem(0) }
 
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (!searching) {
+            item(key = "profile") {
+                ProfileCard(
+                    displayName = displayName,
+                    stats = stats,
+                    onOpenProfile = onOpenProfile,
+                    onOpenNotifications = onOpenSubscribed,
+                )
+            }
+        }
+
+        // Kolom cari menempel di atas saat daftar digulir.
+        stickyHeader(key = "search") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(KairoColors.BgTop)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                GlassTextField(
+                    value = query,
+                    onValueChange = catalog::onQueryChange,
+                    placeholder = "Cari Anime Di Sini",
+                    leadingIcon = KairoIcons.Search,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                    height = 52.dp,
+                )
+            }
+        }
+
+        if (searching) {
+            item(key = "search-filters") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                ) {
+                    items(TypeFilter.entries) { option ->
+                        GlassChip(
+                            label = option.label,
+                            selected = option == filter,
+                            onClick = { catalog.onFilterChange(option) },
+                        )
+                    }
+                }
+            }
+            item(key = "search-caption") {
+                Text(
+                    text = "Hasil untuk “$trimmed”",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = KairoColors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+            posterSection(
+                keyPrefix = "search",
+                state = search,
+                maxItems = Int.MAX_VALUE,
+                skeletonRows = 3,
+                watchlistIds = watchlistIds,
+                historyIds = historyIds,
+                onOpenAnime = onOpenAnime,
+                onRetry = catalog::retrySearch,
+                emptyText = "Tidak ada anime untuk “$trimmed”. Coba kata kunci atau filter lain.",
+            )
+            if (search.items.isNotEmpty() && (search.hasNext || search.appending || search.appendError != null)) {
+                item(key = "search-more") {
+                    LaunchedEffect(search.items.size) { catalog.loadMoreSearch() }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (search.appendError != null && !search.appending) {
+                            GlassButton(
+                                text = "Gagal memuat — coba lagi",
+                                icon = KairoIcons.Retry,
+                                primary = false,
+                                height = 44.dp,
+                                onClick = catalog::loadMoreSearch,
+                            )
+                        } else {
+                            CircularProgressIndicator(
+                                color = KairoColors.IceCyan,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            return@LazyColumn
+        }
+
+        // ---------- Banner ----------
+        item(key = "banner") {
+            BannerCarousel(
+                state = banner,
+                onOpenAnime = onOpenAnime,
+                onRetry = viewModel::loadBanner,
+            )
+        }
+
         // ---------- Terakhir Ditonton ----------
         if (history.isNotEmpty()) {
             item(key = "continue-header") {
@@ -102,7 +248,7 @@ fun HomeContent(
                     title = "Terakhir Ditonton",
                     actionLabel = "Lihat Lainnya",
                     onAction = onOpenHistory,
-                    topPadding = 4.dp,
+                    topPadding = 22.dp,
                 )
             }
             item(key = "continue-row") {
@@ -120,9 +266,9 @@ fun HomeContent(
         item(key = "recent-header") {
             SectionHeader(
                 title = "New Update Anime",
-                actionLabel = "Lihat Lainnya",
-                onAction = { onOpenList(ListKind.RECENT, "") },
-                topPadding = if (history.isNotEmpty()) 24.dp else 4.dp,
+                actionLabel = "Lihat Jadwal",
+                onAction = onOpenSchedule,
+                topPadding = 24.dp,
             )
         }
         posterSection(
@@ -223,21 +369,302 @@ fun HomeContent(
             item(key = "genre-header-${spec.label}") {
                 LaunchedEffect(spec.label) { viewModel.ensureGenre(spec) }
                 SectionHeader(
-                    title = spec.label,
-                    actionLabel = "Lihat Lainnya",
+                    title = "${spec.label} Anime",
+                    actionLabel = "Lihat Genre",
                     onAction = { onOpenList(ListKind.GENRE, spec.label) },
+                    topPadding = 28.dp,
                 )
             }
-            posterSection(
-                keyPrefix = "genre-${spec.label}",
-                state = genres[spec.label] ?: PagedState(),
-                maxItems = GENRE_COUNT,
-                skeletonRows = 2,
-                watchlistIds = watchlistIds,
-                historyIds = historyIds,
-                onOpenAnime = onOpenAnime,
-                onRetry = { viewModel.loadGenre(spec) },
+            item(key = "genre-row-${spec.label}") {
+                GenreRow(
+                    state = genres[spec.label] ?: PagedState(),
+                    watchlistIds = watchlistIds,
+                    historyIds = historyIds,
+                    onOpenAnime = onOpenAnime,
+                    onRetry = { viewModel.loadGenre(spec) },
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kartu profil
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun ProfileCard(
+    displayName: String,
+    stats: ProfileStats,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
+) {
+    FlatCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 4.dp),
+        shape = RoundedCornerShape(24.dp),
+        onClick = onOpenProfile,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(
+                    painter = painterResource(R.drawable.kairo_logo),
+                    contentDescription = "Avatar",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = KairoColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPill(text = stats.rank.uppercase(), background = KairoColors.Teal, contentColor = KairoColors.OnCyan)
+                        StatusPill(text = "Lvl. ${stats.level}", background = Color(0xFF4B5563))
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(KairoColors.SurfaceHigh)
+                        .clickable(onClick = onOpenNotifications),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = KairoIcons.Bell,
+                        contentDescription = "Subscribed dan notifikasi",
+                        tint = KairoColors.TextPrimary,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "EXP",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = KairoColors.TextTertiary,
+                )
+                Spacer(Modifier.width(10.dp))
+                ProgressTrack(
+                    progress = stats.levelProgress,
+                    modifier = Modifier.weight(1f),
+                    color = KairoColors.TextSecondary,
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "${formatThousands(stats.xpIntoLevel)} / ${formatThousands(stats.xpForNextLevel)}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = KairoColors.TextPrimary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Banner carousel
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun BannerCarousel(
+    state: PagedState,
+    onOpenAnime: (Int) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val ranked = state.items.mapIndexed { index, anime -> (index + 1) to anime }
+    val withBanner = ranked.filter { it.second.bannerUrl != null }
+    val slides = (if (withBanner.size >= 3) withBanner else ranked).take(BANNER_COUNT)
+
+    when {
+        slides.isEmpty() && state.error != null -> {
+            Box(modifier = Modifier.padding(top = 8.dp)) {
+                SectionError(message = state.error, onRetry = onRetry)
+            }
+        }
+
+        slides.isEmpty() -> {
+            ShimmerBox(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(BannerAspect),
+                shape = RoundedCornerShape(22.dp),
             )
+        }
+
+        else -> {
+            val pager = rememberPagerState(pageCount = { slides.size })
+            LaunchedEffect(slides.size) {
+                if (slides.size > 1) {
+                    while (true) {
+                        delay(BANNER_AUTOPLAY_MS)
+                        pager.animateScrollToPage((pager.currentPage + 1) % slides.size)
+                    }
+                }
+            }
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                HorizontalPager(
+                    state = pager,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    pageSpacing = 12.dp,
+                ) { page ->
+                    val (rank, anime) = slides[page]
+                    BannerSlide(rank = rank, anime = anime, onClick = { onOpenAnime(anime.malId) })
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    repeat(slides.size) { index ->
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 5.dp)
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (index == pager.currentPage) KairoColors.Blue else Color.White.copy(alpha = 0.25f),
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val BannerAspect = 2.1f
+
+@Composable
+private fun BannerSlide(rank: Int, anime: Anime, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(BannerAspect)
+            .clip(shape)
+            .clickable(onClick = onClick),
+    ) {
+        PosterImage(
+            url = anime.bannerUrl ?: anime.imageUrl,
+            contentDescription = anime.title,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.35f to Color.Transparent,
+                        1f to Color(0xE6000000),
+                    ),
+                ),
+        )
+        Text(
+            text = "#$rank",
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 16.dp, top = 12.dp),
+        )
+        anime.popularity?.let { count ->
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = KairoIcons.Eye,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = formatThousands(count),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                )
+            }
+        }
+        Text(
+            text = anime.title,
+            style = MaterialTheme.typography.titleLarge,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Baris horizontal per genre
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun GenreRow(
+    state: PagedState,
+    watchlistIds: Set<Int>,
+    historyIds: Set<Int>,
+    onOpenAnime: (Int) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val error = state.error
+    when {
+        state.items.isEmpty() && error != null -> SectionError(message = error, onRetry = onRetry)
+
+        state.items.isEmpty() -> LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            userScrollEnabled = false,
+        ) {
+            items(count = 3) {
+                ShimmerBox(
+                    modifier = Modifier
+                        .width(GenreCardWidth)
+                        .aspectRatio(0.56f),
+                    shape = RoundedCornerShape(16.dp),
+                )
+            }
+        }
+
+        else -> LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(items = state.items.take(GENRE_ROW_COUNT), key = { it.malId }) { anime ->
+                AnimeCard(
+                    anime = anime,
+                    inWatchlist = anime.malId in watchlistIds,
+                    hasHistory = anime.malId in historyIds,
+                    onClick = { onOpenAnime(anime.malId) },
+                    modifier = Modifier.width(GenreCardWidth),
+                )
+            }
         }
     }
 }
@@ -256,6 +683,7 @@ private fun LazyListScope.posterSection(
     historyIds: Set<Int>,
     onOpenAnime: (Int) -> Unit,
     onRetry: () -> Unit,
+    emptyText: String = "Belum ada anime di bagian ini.",
 ) {
     val error = state.error
     when {
@@ -270,7 +698,7 @@ private fun LazyListScope.posterSection(
         state.items.isEmpty() -> {
             item(key = "$keyPrefix-empty") {
                 Text(
-                    text = "Belum ada anime di bagian ini.",
+                    text = emptyText,
                     style = MaterialTheme.typography.bodySmall,
                     color = KairoColors.TextTertiary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -339,64 +767,26 @@ private fun PosterSkeletonRow() {
     }
 }
 
-/** Kartu error kecil per bagian dengan tombol "Coba lagi" (bagian lain tetap tampil). */
-@Composable
-private fun SectionError(message: String, onRetry: () -> Unit) {
-    GlassSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        tintAlpha = 0.07f,
-        borderAlpha = 0.35f,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "Gagal memuat bagian ini",
-                style = MaterialTheme.typography.titleSmall,
-                color = KairoColors.TextPrimary,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = KairoColors.TextSecondary,
-            )
-            Spacer(Modifier.height(12.dp))
-            GlassButton(
-                text = "Coba lagi",
-                icon = KairoIcons.Retry,
-                onClick = onRetry,
-                height = 40.dp,
-            )
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Chip genre
 // ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun GenreChip(label: String, onClick: () -> Unit) {
-    GlassSurface(
-        shape = CircleShape,
-        tintAlpha = 0.07f,
-        borderAlpha = 0.3f,
-        onClick = onClick,
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(KairoColors.Surface)
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = KairoColors.TextSecondary,
+            style = MaterialTheme.typography.labelLarge,
+            color = KairoColors.TextPrimary,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }
 }
@@ -542,15 +932,13 @@ private fun HotCard(
                 .align(Alignment.TopStart)
                 .padding(8.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.horizontalGradient(listOf(KairoColors.IceCyanSoft, KairoColors.IceCyan)),
-                )
-                .padding(horizontal = 9.dp, vertical = 3.dp),
+                .background(Color(0xFFFFB300))
+                .padding(horizontal = 12.dp, vertical = 5.dp),
         ) {
             Text(
                 text = "#$rank",
-                style = MaterialTheme.typography.labelLarge,
-                color = KairoColors.OnCyan,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color(0xFF1B1300),
             )
         }
 

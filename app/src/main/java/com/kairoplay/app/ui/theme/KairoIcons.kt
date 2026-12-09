@@ -40,6 +40,16 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Subscriptions
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -90,4 +100,15 @@ object KairoIcons {
     val Quality: ImageVector = Icons.Rounded.HighQuality
     val Pip: ImageVector = Icons.Rounded.PictureInPictureAlt
     val Bolt: ImageVector = Icons.Rounded.Bolt
+
+    val Clock: ImageVector = Icons.Rounded.AccessTime
+    val Checklist: ImageVector = Icons.Rounded.CheckBox
+    val People: ImageVector = Icons.Rounded.Group
+    val Clan: ImageVector = Icons.Rounded.Groups
+    val Settings: ImageVector = Icons.Rounded.Settings
+    val Subscribed: ImageVector = Icons.Rounded.Subscriptions
+    val Sort: ImageVector = Icons.Rounded.SwapVert
+    val Eye: ImageVector = Icons.Rounded.Visibility
+    val Premium: ImageVector = Icons.Rounded.WorkspacePremium
+    val ChevronRight: ImageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight
 }

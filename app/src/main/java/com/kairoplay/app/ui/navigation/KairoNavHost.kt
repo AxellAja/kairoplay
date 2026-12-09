@@ -29,7 +29,7 @@ import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.player.PlayerScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
-import com.kairoplay.app.ui.schedule.ScheduleScreen
+import com.kairoplay.app.ui.settings.SettingsScreen
 import com.kairoplay.app.ui.theme.KairoColors
 
 /**
@@ -39,7 +39,7 @@ import com.kairoplay.app.ui.theme.KairoColors
 object Routes {
     const val MAIN = "main"
     const val PROFILE = "profile"
-    const val SCHEDULE = "schedule"
+    const val SETTINGS = "settings"
 
     const val LIST_PATTERN = "list/{kind}?genre={genre}"
 
@@ -120,8 +120,8 @@ fun KairoNavHost(
                     onOpenProfile = {
                         navController.navigate(Routes.PROFILE) { launchSingleTop = true }
                     },
-                    onOpenSchedule = {
-                        navController.navigate(Routes.SCHEDULE) { launchSingleTop = true }
+                    onOpenSettings = {
+                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                     },
                     onOpenList = { kind, genre ->
                         navController.navigate(Routes.list(kind, genre)) { launchSingleTop = true }
@@ -156,13 +156,8 @@ fun KairoNavHost(
                 )
             }
 
-            composable(Routes.SCHEDULE) {
-                ScheduleScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpenAnime = { malId ->
-                        navController.navigate(Routes.detail(malId)) { launchSingleTop = true }
-                    },
-                )
+            composable(Routes.SETTINGS) {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
 
             composable(
@@ -202,7 +197,12 @@ fun KairoNavHost(
                 popEnterTransition = { fadeIn(tween(TransitionMs, easing = Ease)) },
                 popExitTransition = { fadeOut(tween(TransitionMs / 2, easing = Ease)) },
             ) {
-                PlayerScreen(onBack = { navController.popBackStack() })
+                PlayerScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = {
+                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                    },
+                )
             }
         }
     }

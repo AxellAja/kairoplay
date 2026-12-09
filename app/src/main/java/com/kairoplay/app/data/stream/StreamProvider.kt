@@ -40,7 +40,8 @@ interface StreamSource {
 
 /**
  * Titik tunggal pengambilan URL stream. Sumber dicoba berurutan; yang pertama menghasilkan URL valid
- * dipakai. Sumber terakhir sebaiknya sumber cadangan yang aman ([DemoStreamSource]).
+ * dipakai. KairoPlay TIDAK membawa video anime sendiri: bila tidak ada sumber yang menghasilkan URL,
+ * pemanggil menerima [StreamResult.Failure] dengan petunjuk mengatur sumber video.
  */
 class StreamProvider(
     private val sources: List<StreamSource>,
@@ -66,8 +67,14 @@ class StreamProvider(
             }
         }
 
-        val detail = if (problems.isEmpty()) "Tidak ada sumber stream yang tersedia." else problems.joinToString("; ")
-        return StreamResult.Failure("Stream episode $episodeNumber tidak ditemukan. $detail")
+        if (problems.isEmpty()) {
+            return StreamResult.Failure(
+                "Sumber video belum diatur. KairoPlay tidak membawa video anime sendiri. " +
+                    "Atur template sumber video milik Anda di Pengaturan, atau tempel URL .m3u8 / .mp4 " +
+                    "langsung di halaman detail anime.",
+            )
+        }
+        return StreamResult.Failure("Stream episode $episodeNumber gagal didapat. ${problems.joinToString("; ")}")
     }
 
     /** Memvalidasi URL yang diketik pengguna (.m3u8 / .mp4 / URL http(s) lain). */
@@ -79,14 +86,6 @@ class StreamProvider(
         val stream = buildStream(text, "URL manual", isFallback = false)
             ?: return StreamResult.Failure("URL tidak valid. Gunakan alamat lengkap berawalan http:// atau https://")
         return StreamResult.Success(stream)
-    }
-
-    /** Stream cadangan berikutnya setelah [currentUrl] gagal diputar (berputar di daftar demo). */
-    fun nextFallbackStream(currentUrl: String?): ResolvedStream {
-        val list = DemoStreamSource.STREAM_URLS
-        val index = if (currentUrl == null) -1 else list.indexOf(currentUrl)
-        val url = list[(index + 1).mod(list.size)]
-        return ResolvedStream(url, DemoStreamSource.NAME, isFallback = true, kind = detectKind(url))
     }
 
     private fun buildStream(raw: String, sourceName: String, isFallback: Boolean): ResolvedStream? {

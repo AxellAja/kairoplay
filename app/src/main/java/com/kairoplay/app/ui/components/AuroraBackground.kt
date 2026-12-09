@@ -57,7 +57,7 @@ fun AuroraBackground(
                 val c1 = Offset(w * (0.82f + 0.10f * sin(t * 0.11f)), h * (0.10f + 0.05f * cos(t * 0.09f)))
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(KairoColors.IceCyan.copy(alpha = 0.26f), Color.Transparent),
+                        colors = listOf(KairoColors.IceCyan.copy(alpha = 0.10f), Color.Transparent),
                         center = c1,
                         radius = w * 0.80f,
                     ),
@@ -66,7 +66,7 @@ fun AuroraBackground(
                 val c2 = Offset(w * (0.05f + 0.10f * cos(t * 0.07f)), h * (0.48f + 0.06f * sin(t * 0.08f)))
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(KairoColors.Indigo.copy(alpha = 0.20f), Color.Transparent),
+                        colors = listOf(KairoColors.Indigo.copy(alpha = 0.06f), Color.Transparent),
                         center = c2,
                         radius = w * 0.85f,
                     ),
@@ -75,7 +75,7 @@ fun AuroraBackground(
                 val c3 = Offset(w * (0.90f + 0.06f * sin(t * 0.06f)), h * (0.92f + 0.04f * cos(t * 0.10f)))
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(KairoColors.Teal.copy(alpha = 0.14f), Color.Transparent),
+                        colors = listOf(KairoColors.Teal.copy(alpha = 0.05f), Color.Transparent),
                         center = c3,
                         radius = w * 0.75f,
                     ),

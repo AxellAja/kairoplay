@@ -303,7 +303,7 @@ internal fun StreamToolsCard(
                     Text(
                         text = "Isi template URL milik server/layanan berlisensi Anda. Placeholder: {title}, {slug}, " +
                             "{episode}, {episode2}. Contoh: https://server-anda.example/{slug}/ep{episode2}/index.m3u8. " +
-                            "Jika kosong, aplikasi memakai stream demo sebagai cadangan.",
+                            "Jika kosong, tempel URL .m3u8 / .mp4 langsung di kolom URL manual.",
                         style = MaterialTheme.typography.bodySmall,
                         color = KairoColors.TextSecondary,
                     )
