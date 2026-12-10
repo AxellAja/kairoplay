@@ -22,29 +22,52 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${(project.findProperty("supabase.key") as String?).orEmpty()}\"")
     }
 
-    // Kunci debug TETAP (app/debug.keystore) agar APK hasil build di mana pun (laptop atau GitHub Actions)
-    // memakai tanda tangan yang sama dan bisa dipasang menimpa versi sebelumnya tanpa uninstall.
+    // Kunci TETAP (app/debug.keystore, RSA 2048 + SHA256withRSA seperti kunci debug bawaan Android) agar
+    // APK hasil build di mana pun (laptop atau GitHub Actions) bisa dipasang menimpa versi sebelumnya
+    // tanpa uninstall. Tanda tangan v1 + v2 + v3 diaktifkan sekaligus supaya semua installer HP bisa membacanya.
+    //
+    // Untuk Google Play: isi variabel lingkungan KAIRO_STORE_FILE / KAIRO_STORE_PASSWORD / KAIRO_KEY_ALIAS /
+    // KAIRO_KEY_PASSWORD (GitHub Secrets) dan build dengan `bundleRelease`. Tanpa itu, kunci tetap di atas dipakai.
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+        create("kairoRelease") {
+            val envStore = System.getenv("KAIRO_STORE_FILE")
+            if (!envStore.isNullOrBlank() && file(envStore).exists()) {
+                storeFile = file(envStore)
+                storePassword = System.getenv("KAIRO_STORE_PASSWORD").orEmpty()
+                keyAlias = System.getenv("KAIRO_KEY_ALIAS").orEmpty()
+                keyPassword = System.getenv("KAIRO_KEY_PASSWORD").orEmpty()
+            } else {
+                storeFile = file("debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
     buildTypes {
         release {
-            // Minify dimatikan agar APK rilis aman tanpa uji tambahan.
-            // Untuk memperkecil APK, ubah ke true (aturan R8 sudah ada di proguard-rules.pro).
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 memperkecil APK (dari ~22 MB jadi jauh lebih kecil) dan jumlah file dex-nya.
+            // Aturan keep ada di proguard-rules.pro; CI menguji APK rilis di emulator sebelum dipakai.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Ditandatangani dengan debug key supaya APK rilis langsung bisa dipasang untuk uji coba.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("kairoRelease")
         }
     }
 

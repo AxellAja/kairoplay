@@ -26,25 +26,88 @@ jobs:
       - name: Siapkan Gradle (dengan cache)
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build APK debug
+      # APK rilis: dikecilkan R8 dan ditandatangani dengan kunci tetap (app/debug.keystore).
+      - name: Build APK rilis
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
+
+      - name: Salin APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk KairoPlay.apk
+          ls -l KairoPlay.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs KairoPlay.apk | grep -E "Verifies|Verified using|DN|SHA-256"
+          unzip -l KairoPlay.apk | grep -c "classes.*\.dex" || true
 
       - name: Simpan APK sebagai artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KairoPlay-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: KairoPlay-apk
+          path: KairoPlay.apk
+
+      - name: Simpan pemetaan R8 (untuk membaca crash)
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+
+  # Uji asap: APK rilis dipasang dan dibuka di emulator, tiap tab diketuk, log dicek.
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 34]
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Unduh APK
+        uses: actions/download-artifact@v4
+        with:
+          name: KairoPlay-apk
+
+      - name: Pasang Pillow (untuk screenshot)
+        run: pip install --quiet pillow
+
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: bash .github/scripts/smoke.sh KairoPlay.apk api${{ matrix.api-level }}
+
+  # Terbitkan ke Releases tanpa menunggu uji asap; hasil uji tetap tampil sebagai centang di commit.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unduh APK
+        uses: actions/download-artifact@v4
+        with:
+          name: KairoPlay-apk
 
       # Release memberi tautan unduh .apk langsung (tanpa ZIP), nyaman dibuka dari browser HP.
       - name: Terbitkan APK di Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk KairoPlay.apk
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest KairoPlay.apk \
             --target "$GITHUB_SHA" \
             --title "KairoPlay (build terbaru)" \
-            --notes "APK debug dari commit $GITHUB_SHA. Unduh KairoPlay.apk, lalu pasang di HP Android."
+            --notes "APK dari commit $GITHUB_SHA. Unduh KairoPlay.apk, lalu pasang di HP Android."
