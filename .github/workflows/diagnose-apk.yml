@@ -1,0 +1,74 @@
+name: Diagnose APK
+
+# Dijalankan manual (Actions > Diagnose APK > Run workflow): memeriksa APK rilis terbaru
+# (tanda tangan, manifest, alignment) lalu mencoba memasangnya di emulator Android.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unduh APK rilis terbaru
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download latest --repo "$GITHUB_REPOSITORY" --pattern KairoPlay.apk
+
+      - name: Periksa tanda tangan, manifest, dan alignment
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          ls -l KairoPlay.apk
+          echo "---- apksigner verify"
+          "$BT/apksigner" verify --verbose --print-certs KairoPlay.apk || true
+          echo "---- aapt2 badging"
+          "$BT/aapt2" dump badging KairoPlay.apk | head -25 || true
+          echo "---- zipalign"
+          "$BT/zipalign" -c -P 16 -v 4 KairoPlay.apk | tail -4 || true
+
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 34]
+    steps:
+      - name: Unduh APK rilis terbaru
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download latest --repo "$GITHUB_REPOSITORY" --pattern KairoPlay.apk
+
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Pasang dan jalankan di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: |
+            adb install -r KairoPlay.apk
+            adb shell monkey -p com.kairoplay.app -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb shell pidof com.kairoplay.app || echo "PROSES TIDAK BERJALAN"
+            adb logcat -d -t 600 -s AndroidRuntime:E DEBUG:E | head -60
+            adb shell screencap -p /sdcard/screen.png
+            adb pull /sdcard/screen.png screen-${{ matrix.api-level }}.png
+
+      - name: Simpan tangkapan layar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-api-${{ matrix.api-level }}
+          path: screen-*.png
+          if-no-files-found: ignore
