@@ -55,8 +55,15 @@ import com.kairoplay.app.util.formatRelativeTime
 fun ProfileScreen(
     onBack: () -> Unit,
     onOpenAnime: (Int) -> Unit,
+    onOpenAuth: () -> Unit,
+    onOpenClan: () -> Unit,
+    onOpenPremium: () -> Unit,
+    onOpenDonate: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    accountViewModel: AccountViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val account by accountViewModel.state.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
@@ -73,6 +80,18 @@ fun ProfileScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = navInset + 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                item(key = "account") {
+                    AccountSection(
+                        state = account,
+                        viewModel = accountViewModel,
+                        onOpenAuth = onOpenAuth,
+                        onOpenClan = onOpenClan,
+                        onOpenPremium = onOpenPremium,
+                        onOpenDonate = onOpenDonate,
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
+
                 item(key = "level") { LevelCard(stats) }
 
                 item(key = "stats") { StatsGrid(stats) }

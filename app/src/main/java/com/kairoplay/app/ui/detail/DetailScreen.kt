@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,6 +61,8 @@ import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.notify.EpisodeCheckScheduler
 import com.kairoplay.app.notify.EpisodeNotifier
 import com.kairoplay.app.ui.AppViewModelProvider
+import com.kairoplay.app.ui.comments.CommentsViewModel
+import com.kairoplay.app.ui.comments.commentsSection
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.GlassButton
 import com.kairoplay.app.ui.components.GlassChip
@@ -82,8 +86,12 @@ import dev.chrisbanes.haze.haze
 fun DetailScreen(
     onBack: () -> Unit,
     onPlay: (malId: Int, title: String, episode: Int, total: Int, manualUrl: String) -> Unit,
+    onOpenAuth: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: DetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    commentsViewModel: CommentsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val commentsState by commentsViewModel.state.collectAsStateWithLifecycle()
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val inWatchlist by viewModel.inWatchlist.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -151,6 +159,9 @@ fun DetailScreen(
 
                     else -> {
                         val total = if (ui.episodeCount > 0) ui.episodeCount else anime.episodes ?: 0
+                        LaunchedEffect(anime.malId, anime.title) {
+                            commentsViewModel.bind(anime.title, anime.imageUrl)
+                        }
                         DetailBody(
                             anime = anime,
                             episodeCount = ui.episodeCount,
@@ -170,6 +181,14 @@ fun DetailScreen(
                             },
                             validateUrl = viewModel::validateManualUrl,
                             onSaveTemplate = viewModel::saveStreamTemplate,
+                            commentsContent = {
+                                commentsSection(
+                                    state = commentsState,
+                                    viewModel = commentsViewModel,
+                                    onLogin = onOpenAuth,
+                                    onOpenSettings = onOpenSettings,
+                                )
+                            },
                             onOpenTrailer = { url ->
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -239,6 +258,7 @@ private fun DetailBody(
     onPlayManual: (url: String, episode: Int) -> Unit,
     validateUrl: (String) -> String?,
     onSaveTemplate: (String) -> Unit,
+    commentsContent: LazyListScope.() -> Unit,
     onOpenTrailer: (String) -> Unit,
 ) {
     val continueEpisode = resolveContinueEpisode(history, progress, episodeCount)
@@ -388,6 +408,8 @@ private fun DetailBody(
                 onSaveTemplate = onSaveTemplate,
             )
         }
+
+        commentsContent()
     }
 }
 

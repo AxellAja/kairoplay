@@ -10,8 +10,15 @@ import com.kairoplay.app.data.repository.AnimeRepository
 import com.kairoplay.app.data.repository.LibraryRepository
 import com.kairoplay.app.data.repository.ProfileRepository
 import com.kairoplay.app.data.repository.SubscriptionRepository
+import com.kairoplay.app.data.social.AuthRepository
+import com.kairoplay.app.data.social.SocialRepository
+import com.kairoplay.app.data.social.SupabaseClient
 import com.kairoplay.app.data.stream.StreamProvider
 import com.kairoplay.app.data.stream.TemplateStreamSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.map
 
 /** Penampung dependensi sederhana (tanpa Hilt) yang hidup selama proses aplikasi. */
 class AppContainer(context: Context) {
@@ -36,6 +43,19 @@ class AppContainer(context: Context) {
     val subscriptionRepository = SubscriptionRepository(database.subscriptionDao())
 
     val profileRepository = ProfileRepository(database.libraryDao(), database.subscriptionDao())
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val supabase = SupabaseClient(settings)
+
+    val authRepository = AuthRepository(supabase, appScope)
+
+    val socialRepository = SocialRepository(supabase)
+
+    init {
+        // XP lokal (tonton menit + episode selesai) disinkronkan ke profil server setelah login.
+        authRepository.startXpSync(profileRepository.stats.map { it.xp })
+    }
 
     /**
      * Urutan sumber stream: tambahkan sumber Anda sendiri (server pribadi / layanan berlisensi) ke daftar ini

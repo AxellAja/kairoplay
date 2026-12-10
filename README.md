@@ -24,6 +24,22 @@ Kotlin + Jetpack Compose (Material 3) + Media3 ExoPlayer + Retrofit/OkHttp + Roo
   **Picture-in-Picture** (tombol PiP atau tekan Home saat video berjalan).
 - Fitur yang butuh server (klan, komentar bersama, premium/donasi) sengaja tidak disertakan.
 
+## Akun, komentar, Timeline, chat, clan, premium, donasi (Supabase)
+
+Fitur sosial memakai proyek Supabase **milik Anda sendiri** (gratis). Tanpa server ini aplikasi tetap berjalan penuh;
+hanya bagian sosial yang menampilkan petunjuk "Server akun belum diatur".
+
+1. Buat proyek di supabase.com. Di **Authentication → Providers → Email**, matikan *Confirm email* (atau biarkan: aplikasi
+   akan meminta pengguna mengecek email).
+2. Buka **SQL Editor**, tempel seluruh isi `backend/supabase_schema.sql`, lalu **Run** (aman dijalankan ulang).
+3. Di **Project Settings → API** salin *Project URL* dan kunci **anon/public**. Isi di aplikasi: **Pengaturan → Server akun**,
+   atau saat build lewat `gradle.properties` (`supabase.url`, `supabase.key`). Jangan pernah memakai kunci `service_role` di aplikasi.
+4. Daftar di aplikasi, lalu di **Table Editor → profiles** centang `is_admin` pada akun Anda (admin bisa menghapus komentar/pesan
+   siapa pun dan membaca laporan). Atur tautan donasi, kontak pembayaran Premium, dan harga di tabel `app_config`.
+
+Catatan: Premium bersifat kosmetik (lencana). Tidak ada pembayaran di dalam aplikasi; admin mengaktifkan `is_premium` secara manual
+setelah menerima pembayaran lewat kontak yang Anda atur. KairoPlay tidak menampilkan iklan untuk siapa pun.
+
 ## Build otomatis di GitHub (tanpa laptop)
 Workflow `.github/workflows/build-apk.yml` membangun APK setiap push ke `main` lalu menerbitkannya di
 **Releases > latest > KairoPlay.apk**. APK ditandatangani `app/debug.keystore` (kunci debug tetap), sehingga

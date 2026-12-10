@@ -16,6 +16,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+
+        // Server akun bawaan (kunci anon Supabase memang publik). Bisa juga diisi dari dalam aplikasi: Pengaturan.
+        buildConfigField("String", "SUPABASE_URL", "\"${(project.findProperty("supabase.url") as String?).orEmpty()}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${(project.findProperty("supabase.key") as String?).orEmpty()}\"")
     }
 
     // Kunci debug TETAP (app/debug.keystore) agar APK hasil build di mana pun (laptop atau GitHub Actions)
@@ -55,6 +59,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Lint tidak boleh menggagalkan build (mis. peringatan opt-in Media3 UnstableApi).

@@ -1,5 +1,6 @@
 package com.kairoplay.app.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -25,6 +28,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,11 +38,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.FlatCard
+import com.kairoplay.app.ui.components.FlatButton
 import com.kairoplay.app.ui.components.FlatChip
+import com.kairoplay.app.ui.components.FlatTextField
 import com.kairoplay.app.ui.components.GlassButton
 import com.kairoplay.app.ui.components.GlassTextField
 import com.kairoplay.app.ui.components.GlassTopBar
 import com.kairoplay.app.ui.theme.KairoColors
+import com.kairoplay.app.ui.theme.KairoIcons
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,11 +56,16 @@ private val QualityChoices = listOf(0 to "Otomatis", 480 to "480p", 720 to "720p
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenPremium: () -> Unit,
+    onOpenDonate: () -> Unit,
+    onOpenClan: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val template by viewModel.streamTemplate.collectAsStateWithLifecycle()
     val autoNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
     val maxHeight by viewModel.maxVideoHeight.collectAsStateWithLifecycle()
+    val sbUrl by viewModel.supabaseUrl.collectAsStateWithLifecycle()
+    val sbKey by viewModel.supabaseKey.collectAsStateWithLifecycle()
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -68,6 +82,14 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 SourceCard(template = template, onSave = viewModel::saveTemplate)
+
+                SettingsCard(title = "Komunitas") {
+                    LinkRow("Premium", onOpenPremium)
+                    LinkRow("Donasi", onOpenDonate)
+                    LinkRow("Clan", onOpenClan)
+                }
+
+                ServerCard(url = sbUrl, key = sbKey, onSave = viewModel::saveSupabase)
 
                 SettingsCard(title = "Pemutar") {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -183,6 +205,89 @@ private fun SourceCard(template: String?, onSave: (String) -> Unit) {
                 saved = true
             },
             height = 46.dp,
+        )
+    }
+}
+
+@Composable
+private fun LinkRow(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = KairoColors.TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = KairoIcons.ChevronRight,
+            contentDescription = null,
+            tint = KairoColors.TextSecondary,
+        )
+    }
+}
+
+@Composable
+private fun ServerCard(url: String?, key: String?, onSave: (String, String) -> Unit) {
+    var urlText by remember { mutableStateOf("") }
+    var keyText by remember { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
+
+    // Isi kolom dari penyimpanan sekali saja, saat nilai tersimpan pertama kali terbaca.
+    LaunchedEffect(url) {
+        if (url != null && urlText.isEmpty()) urlText = url
+    }
+    LaunchedEffect(key) {
+        if (key != null && keyText.isEmpty()) keyText = key
+    }
+
+    SettingsCard(title = "Server akun (Supabase)") {
+        Text(
+            text = "Akun, komentar, chat, dan clan memakai proyek Supabase milik Anda. Buka Supabase → Project Settings → API, " +
+                "salin Project URL dan kunci anon/public. Jangan pernah memasukkan kunci service_role di sini.",
+            style = MaterialTheme.typography.bodySmall,
+            color = KairoColors.TextSecondary,
+        )
+        Spacer(Modifier.height(12.dp))
+        FlatTextField(
+            value = urlText,
+            onValueChange = {
+                urlText = it
+                saved = false
+            },
+            placeholder = "https://xxxx.supabase.co",
+            keyboardType = KeyboardType.Uri,
+        )
+        Spacer(Modifier.height(8.dp))
+        FlatTextField(
+            value = keyText,
+            onValueChange = {
+                keyText = it
+                saved = false
+            },
+            placeholder = "Kunci anon / public",
+            imeAction = ImeAction.Done,
+        )
+        Spacer(Modifier.height(12.dp))
+        FlatButton(
+            text = if (saved) "Tersimpan ✓" else "Simpan server",
+            onClick = {
+                onSave(urlText, keyText)
+                saved = true
+            },
+            enabled = urlText.isNotBlank() && keyText.isNotBlank(),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Mengganti server akan mengeluarkan akun yang sedang masuk.",
+            style = MaterialTheme.typography.bodySmall,
+            color = KairoColors.TextTertiary,
         )
     }
 }

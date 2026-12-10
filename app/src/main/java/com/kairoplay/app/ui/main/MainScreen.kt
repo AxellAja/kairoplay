@@ -10,7 +10,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -37,27 +39,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.LocalHazeState
+import com.kairoplay.app.ui.components.RoundFab
 import com.kairoplay.app.ui.history.HistoryContent
 import com.kairoplay.app.ui.history.HistoryViewModel
 import com.kairoplay.app.ui.home.HomeContent
 import com.kairoplay.app.ui.home.HomeViewModel
 import com.kairoplay.app.ui.list.ListKind
+import com.kairoplay.app.ui.premium.SocialInfoViewModel
 import com.kairoplay.app.ui.schedule.ScheduleContent
 import com.kairoplay.app.ui.schedule.ScheduleViewModel
 import com.kairoplay.app.ui.subscribed.SubscribedContent
 import com.kairoplay.app.ui.subscribed.SubscribedViewModel
+import com.kairoplay.app.ui.timeline.TimelineContent
+import com.kairoplay.app.ui.timeline.TimelineViewModel
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 
 /**
- * Layar utama dengan 4 tab: Home, Jadwal, History, Subscribed (urutan seperti aplikasi referensi).
+ * Layar utama dengan 5 tab: Home, Jadwal, History, Subscribed, Timeline (urutan seperti aplikasi referensi).
  * Latar aurora + konten tab adalah SUMBER blur (Modifier.haze); bottom bar kaca melayang di atasnya
  * dan mengaburkan apa pun yang ter-scroll di bawahnya.
  */
@@ -68,12 +75,19 @@ fun MainScreen(
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenList: (kind: ListKind, genre: String) -> Unit,
+    onOpenAuth: () -> Unit,
+    onOpenClan: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenPremium: () -> Unit,
 ) {
     val catalogVm: CatalogViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val homeVm: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val scheduleVm: ScheduleViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val historyVm: HistoryViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val subscribedVm: SubscribedViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val timelineVm: TimelineViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val socialVm: SocialInfoViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val timelineState by timelineVm.state.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     BackHandler(enabled = tab != MainTab.HOME) { tab = MainTab.HOME }
@@ -88,6 +102,7 @@ fun MainScreen(
     val scheduleList = rememberLazyListState()
     val historyList = rememberLazyListState()
     val subscribedList = rememberLazyListState()
+    val timelineList = rememberLazyListState()
 
     val resumeEpisode: (HistoryItem) -> Unit = { item ->
         onPlayEpisode(
@@ -133,6 +148,10 @@ fun MainScreen(
                             onOpenSubscribed = { tab = MainTab.SUBSCRIBED },
                             onOpenProfile = onOpenProfile,
                             onOpenList = onOpenList,
+                            social = socialVm,
+                            onOpenPremium = onOpenPremium,
+                            onOpenChat = onOpenChat,
+                            onOpenClan = onOpenClan,
                         )
 
                         MainTab.SCHEDULE -> ScheduleContent(
@@ -155,6 +174,17 @@ fun MainScreen(
                             listState = subscribedList,
                             contentPadding = contentPadding,
                             onOpenAnime = onOpenAnime,
+                        )
+
+                        MainTab.TIMELINE -> TimelineContent(
+                            viewModel = timelineVm,
+                            listState = timelineList,
+                            contentPadding = contentPadding,
+                            onOpenAnime = onOpenAnime,
+                            onLogin = onOpenAuth,
+                            onOpenProfile = onOpenProfile,
+                            onOpenClan = onOpenClan,
+                            onOpenSettings = onOpenSettings,
                         )
                     }
                 }
@@ -191,11 +221,34 @@ fun MainScreen(
                 }
             }
 
+            // ---------- Tombol melayang Timeline: Clan dan Chat Global ----------
+            if (tab == MainTab.TIMELINE) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = BottomBarHeight + navInset + 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    RoundFab(
+                        icon = KairoIcons.People,
+                        contentDescription = "Clan",
+                        onClick = onOpenClan,
+                    )
+                    RoundFab(
+                        icon = KairoIcons.Chat,
+                        contentDescription = "Chat Global",
+                        onClick = onOpenChat,
+                    )
+                }
+            }
+
             // ---------- Bottom bar kaca ----------
             GlassBottomBar(
                 selected = tab,
                 onSelect = { tab = it },
                 modifier = Modifier.align(Alignment.BottomCenter),
+                avatarName = if (timelineState.loggedIn) timelineState.me?.username ?: "?" else null,
+                avatarUrl = timelineState.me?.avatarUrl,
             )
         }
     }

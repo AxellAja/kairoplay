@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kairoplay.app.data.local.SettingsStore
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,6 +20,23 @@ class SettingsViewModel(private val settings: SettingsStore) : ViewModel() {
 
     val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val supabaseUrl: StateFlow<String?> = settings.supabaseUrl
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val supabaseKey: StateFlow<String?> = settings.supabaseKey
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Menyimpan alamat server akun. Jika berubah, sesi masuk lama dihapus (sesi milik server lain tidak berlaku). */
+    fun saveSupabase(url: String, key: String) {
+        viewModelScope.launch {
+            val cleanUrl = url.trim().trimEnd('/')
+            val cleanKey = key.trim()
+            val changed = settings.supabaseUrl.first() != cleanUrl || settings.supabaseKey.first() != cleanKey
+            settings.setSupabase(cleanUrl, cleanKey)
+            if (changed) settings.setSession(null)
+        }
+    }
 
     fun saveTemplate(value: String) {
         viewModelScope.launch { settings.setStreamTemplate(value) }

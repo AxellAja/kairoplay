@@ -23,11 +23,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.kairoplay.app.ui.auth.AuthScreen
+import com.kairoplay.app.ui.chat.ChatScreen
+import com.kairoplay.app.ui.clan.ClanDetailScreen
+import com.kairoplay.app.ui.clan.ClanHubScreen
 import com.kairoplay.app.ui.detail.DetailScreen
 import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.player.PlayerScreen
+import com.kairoplay.app.ui.premium.DonateScreen
+import com.kairoplay.app.ui.premium.PremiumScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
 import com.kairoplay.app.ui.settings.SettingsScreen
 import com.kairoplay.app.ui.theme.KairoColors
@@ -40,6 +46,17 @@ object Routes {
     const val MAIN = "main"
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
+    const val AUTH = "auth"
+    const val CLANS = "clans"
+    const val PREMIUM = "premium"
+    const val DONATE = "donate"
+
+    const val CHAT_PATTERN = "chat/{room}"
+    fun chatGlobal(): String = "chat/global"
+    fun chatClan(clanId: Long): String = "chat/clan-$clanId"
+
+    const val CLAN_PATTERN = "clan/{id}"
+    fun clan(clanId: Long): String = "clan/$clanId"
 
     const val LIST_PATTERN = "list/{kind}?genre={genre}"
 
@@ -126,6 +143,18 @@ fun KairoNavHost(
                     onOpenList = { kind, genre ->
                         navController.navigate(Routes.list(kind, genre)) { launchSingleTop = true }
                     },
+                    onOpenAuth = {
+                        navController.navigate(Routes.AUTH) { launchSingleTop = true }
+                    },
+                    onOpenClan = {
+                        navController.navigate(Routes.CLANS) { launchSingleTop = true }
+                    },
+                    onOpenChat = {
+                        navController.navigate(Routes.chatGlobal()) { launchSingleTop = true }
+                    },
+                    onOpenPremium = {
+                        navController.navigate(Routes.PREMIUM) { launchSingleTop = true }
+                    },
                 )
             }
 
@@ -153,11 +182,71 @@ fun KairoNavHost(
                     onOpenAnime = { malId ->
                         navController.navigate(Routes.detail(malId)) { launchSingleTop = true }
                     },
+                    onOpenAuth = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                    onOpenClan = { navController.navigate(Routes.CLANS) { launchSingleTop = true } },
+                    onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } },
+                    onOpenDonate = { navController.navigate(Routes.DONATE) { launchSingleTop = true } },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 )
             }
 
             composable(Routes.SETTINGS) {
-                SettingsScreen(onBack = { navController.popBackStack() })
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } },
+                    onOpenDonate = { navController.navigate(Routes.DONATE) { launchSingleTop = true } },
+                    onOpenClan = { navController.navigate(Routes.CLANS) { launchSingleTop = true } },
+                )
+            }
+
+            composable(Routes.AUTH) {
+                AuthScreen(
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                )
+            }
+
+            composable(Routes.CLANS) {
+                ClanHubScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenClan = { id -> navController.navigate(Routes.clan(id)) { launchSingleTop = true } },
+                    onLogin = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                )
+            }
+
+            composable(
+                route = Routes.CLAN_PATTERN,
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) {
+                ClanDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenChat = { id -> navController.navigate(Routes.chatClan(id)) { launchSingleTop = true } },
+                    onLogin = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                )
+            }
+
+            composable(
+                route = Routes.CHAT_PATTERN,
+                arguments = listOf(navArgument("room") { type = NavType.StringType }),
+            ) {
+                ChatScreen(
+                    onBack = { navController.popBackStack() },
+                    onLogin = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                )
+            }
+
+            composable(Routes.PREMIUM) {
+                PremiumScreen(
+                    onBack = { navController.popBackStack() },
+                    onLogin = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                )
+            }
+
+            composable(Routes.DONATE) {
+                DonateScreen(onBack = { navController.popBackStack() })
             }
 
             composable(
@@ -171,6 +260,8 @@ fun KairoNavHost(
                             launchSingleTop = true
                         }
                     },
+                    onOpenAuth = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 )
             }
 

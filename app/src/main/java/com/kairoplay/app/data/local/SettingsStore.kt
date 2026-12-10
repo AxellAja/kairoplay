@@ -40,6 +40,27 @@ class SettingsStore(context: Context) {
     /** Tinggi video maksimum pilihan pengguna dalam piksel (0 = otomatis). */
     val maxVideoHeight: Flow<Int> = prefs.map { it[KEY_MAX_HEIGHT] ?: 0 }.distinctUntilChanged()
 
+    /** Alamat proyek Supabase dan kunci anon yang diisi pengguna (kosong = pakai bawaan aplikasi). */
+    val supabaseUrl: Flow<String> = prefs.map { it[KEY_SB_URL].orEmpty() }.distinctUntilChanged()
+
+    val supabaseKey: Flow<String> = prefs.map { it[KEY_SB_KEY].orEmpty() }.distinctUntilChanged()
+
+    /** Sesi masuk (JSON) — null jika belum masuk. */
+    val session: Flow<String?> = prefs.map { it[KEY_SESSION] }.distinctUntilChanged()
+
+    suspend fun setSupabase(url: String, key: String) {
+        store.edit {
+            it[KEY_SB_URL] = url.trim().trimEnd('/')
+            it[KEY_SB_KEY] = key.trim()
+        }
+    }
+
+    suspend fun setSession(json: String?) {
+        store.edit {
+            if (json == null) it.remove(KEY_SESSION) else it[KEY_SESSION] = json
+        }
+    }
+
     suspend fun setAutoPlayNext(value: Boolean) {
         store.edit { it[KEY_AUTO_NEXT] = value }
     }
@@ -66,5 +87,8 @@ class SettingsStore(context: Context) {
         val KEY_SPEED = floatPreferencesKey("playback_speed")
         val KEY_AUTO_NEXT = booleanPreferencesKey("auto_play_next")
         val KEY_MAX_HEIGHT = intPreferencesKey("max_video_height")
+        val KEY_SB_URL = stringPreferencesKey("supabase_url")
+        val KEY_SB_KEY = stringPreferencesKey("supabase_key")
+        val KEY_SESSION = stringPreferencesKey("session")
     }
 }

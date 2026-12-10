@@ -50,6 +50,20 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -111,4 +125,19 @@ object KairoIcons {
     val Eye: ImageVector = Icons.Rounded.Visibility
     val Premium: ImageVector = Icons.Rounded.WorkspacePremium
     val ChevronRight: ImageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight
+
+    val Chat: ImageVector = Icons.Rounded.ChatBubbleOutline
+    val Send: ImageVector = Icons.AutoMirrored.Rounded.Send
+    val Reply: ImageVector = Icons.AutoMirrored.Rounded.Reply
+    val Logout: ImageVector = Icons.AutoMirrored.Rounded.Logout
+    val MoreVert: ImageVector = Icons.Rounded.MoreVert
+    val Delete: ImageVector = Icons.Rounded.Delete
+    val Flag: ImageVector = Icons.Rounded.Flag
+    val Favorite: ImageVector = Icons.Rounded.Favorite
+    val Lock: ImageVector = Icons.Rounded.Lock
+    val Email: ImageVector = Icons.Rounded.Email
+    val Add: ImageVector = Icons.Rounded.Add
+    val Edit: ImageVector = Icons.Rounded.Edit
+    val Donate: ImageVector = Icons.Rounded.VolunteerActivism
+    val EyeOff: ImageVector = Icons.Rounded.VisibilityOff
 }

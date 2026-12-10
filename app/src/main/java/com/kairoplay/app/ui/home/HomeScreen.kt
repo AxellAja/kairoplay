@@ -57,6 +57,7 @@ import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.data.model.Genres
 import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.data.model.ProfileStats
+import com.kairoplay.app.data.social.ChatMessage
 import com.kairoplay.app.ui.components.AnimeCard
 import com.kairoplay.app.ui.components.FlatCard
 import com.kairoplay.app.ui.components.GlassButton
@@ -66,17 +67,20 @@ import com.kairoplay.app.ui.components.GlassTag
 import com.kairoplay.app.ui.components.GlassTextField
 import com.kairoplay.app.ui.components.MiniScore
 import com.kairoplay.app.ui.components.NewBadge
+import com.kairoplay.app.ui.components.PollWhileStarted
 import com.kairoplay.app.ui.components.PosterImage
 import com.kairoplay.app.ui.components.SectionError
 import com.kairoplay.app.ui.components.SectionHeader
 import com.kairoplay.app.ui.components.ShimmerBox
 import com.kairoplay.app.ui.components.StatusPill
+import com.kairoplay.app.ui.components.UserAvatar
 import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.main.ContinueWatchingRow
 import com.kairoplay.app.ui.main.PagedState
 import com.kairoplay.app.ui.main.ProgressTrack
 import com.kairoplay.app.ui.main.TypeFilter
+import com.kairoplay.app.ui.premium.SocialInfoViewModel
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 import com.kairoplay.app.util.formatThousands
@@ -110,7 +114,12 @@ fun HomeContent(
     onOpenSubscribed: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenList: (kind: ListKind, genre: String) -> Unit,
+    social: SocialInfoViewModel,
+    onOpenPremium: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenClan: () -> Unit,
 ) {
+    val socialState by social.state.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
@@ -129,6 +138,9 @@ fun HomeContent(
 
     var recentVisible by rememberSaveable { mutableIntStateOf(RECENT_STEP) }
 
+    // Strip chat Global: ambil pesan terbaru tiap 30 detik selama Beranda terlihat.
+    PollWhileStarted(intervalMs = 30_000L, key = socialState.configured) { social.refreshLatest() }
+
     // Mulai/berhenti mencari -> kembali ke atas supaya hasil (atau Beranda) terlihat dari awal.
     LaunchedEffect(searching) { listState.scrollToItem(0) }
 
@@ -140,7 +152,7 @@ fun HomeContent(
         if (!searching) {
             item(key = "profile") {
                 ProfileCard(
-                    displayName = displayName,
+                    displayName = socialState.me?.username?.takeIf { it.isNotBlank() } ?: displayName,
                     stats = stats,
                     onOpenProfile = onOpenProfile,
                     onOpenNotifications = onOpenSubscribed,
@@ -156,14 +168,44 @@ fun HomeContent(
                     .background(KairoColors.BgTop)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                GlassTextField(
-                    value = query,
-                    onValueChange = catalog::onQueryChange,
-                    placeholder = "Cari Anime Di Sini",
-                    leadingIcon = KairoIcons.Search,
-                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
-                    height = 52.dp,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlassTextField(
+                        value = query,
+                        onValueChange = catalog::onQueryChange,
+                        placeholder = "Cari Anime Di Sini",
+                        leadingIcon = KairoIcons.Search,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                        height = 52.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (query.isEmpty()) {
+                        Spacer(Modifier.width(10.dp))
+                        FlatCard(
+                            modifier = Modifier.height(52.dp),
+                            shape = RoundedCornerShape(26.dp),
+                            onClick = onOpenClan,
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = KairoIcons.Clan,
+                                    contentDescription = null,
+                                    tint = KairoColors.Success,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Clan",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = KairoColors.TextPrimary,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -241,6 +283,15 @@ fun HomeContent(
             )
         }
 
+        // ---------- Strip Premium ----------
+        item(key = "premium-strip") {
+            PremiumStrip(
+                active = socialState.me?.premiumActive == true,
+                price = socialState.info.premiumPrice,
+                onClick = onOpenPremium,
+            )
+        }
+
         // ---------- Terakhir Ditonton ----------
         if (history.isNotEmpty()) {
             item(key = "continue-header") {
@@ -259,6 +310,13 @@ fun HomeContent(
                     onOpen = { onOpenAnime(it.anime.malId) },
                     onResume = onResume,
                 )
+            }
+        }
+
+        // ---------- Strip chat Global ----------
+        if (socialState.configured) {
+            item(key = "global-strip") {
+                GlobalChatStrip(message = socialState.latestMessage, onClick = onOpenChat)
             }
         }
 
@@ -471,6 +529,138 @@ private fun ProfileCard(
                     maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Strip Premium & chat Global
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun PremiumStrip(active: Boolean, price: String, onClick: () -> Unit) {
+    FlatCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 14.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xFF15233F),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(KairoColors.Blue)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = KairoIcons.Premium,
+                    contentDescription = null,
+                    tint = Color(0xFFFBBF24),
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Premium",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Text(
+                text = when {
+                    active -> "Premium aktif. Terima kasih!"
+                    price.isNotBlank() -> "Mulai $price, dukung KairoPlay"
+                    else -> "Dukung KairoPlay, dapat lencana Premium"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = KairoColors.TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = KairoIcons.ChevronRight,
+                contentDescription = null,
+                tint = KairoColors.Blue,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GlobalChatStrip(message: ChatMessage?, onClick: () -> Unit) {
+    FlatCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 18.dp),
+        shape = RoundedCornerShape(22.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF1B2B45))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = KairoIcons.Chat,
+                    contentDescription = null,
+                    tint = KairoColors.IceCyanSoft,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Global",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = KairoColors.IceCyanSoft,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            if (message != null) {
+                UserAvatar(
+                    name = message.profiles?.username.orEmpty(),
+                    avatarUrl = message.profiles?.avatarUrl,
+                    size = 30.dp,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = (message.profiles?.username ?: "Pengguna") + ": " + message.body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = KairoColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Text(
+                    text = "Mulai obrolan di chat Global",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = KairoColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Icon(
+                imageVector = KairoIcons.ChevronRight,
+                contentDescription = null,
+                tint = KairoColors.TextSecondary,
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }
