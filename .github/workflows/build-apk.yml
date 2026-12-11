@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [26, 34]
+        api-level: [26, 34, 36]
     steps:
       - name: Ambil kode
         uses: actions/checkout@v4
