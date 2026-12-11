@@ -58,6 +58,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.data.model.EpisodeProgress
 import com.kairoplay.app.data.model.HistoryItem
+import com.kairoplay.app.data.model.WatchLink
+import com.kairoplay.app.ui.premium.openExternalUrl
 import com.kairoplay.app.notify.EpisodeCheckScheduler
 import com.kairoplay.app.notify.EpisodeNotifier
 import com.kairoplay.app.ui.AppViewModelProvider
@@ -189,6 +191,7 @@ fun DetailScreen(
                                     onOpenSettings = onOpenSettings,
                                 )
                             },
+                            onOpenExternal = { url -> openExternalUrl(context, url) },
                             onOpenTrailer = { url ->
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -260,6 +263,7 @@ private fun DetailBody(
     onSaveTemplate: (String) -> Unit,
     commentsContent: LazyListScope.() -> Unit,
     onOpenTrailer: (String) -> Unit,
+    onOpenExternal: (String) -> Unit,
 ) {
     val continueEpisode = resolveContinueEpisode(history, progress, episodeCount)
     val finishedAll = history != null && episodeCount > 0 &&
@@ -326,6 +330,12 @@ private fun DetailBody(
                         .padding(horizontal = 16.dp)
                         .padding(top = 10.dp),
                 )
+            }
+        }
+
+        if (anime.watchLinks.isNotEmpty()) {
+            item(key = "watch-links") {
+                WatchLinksRow(anime.watchLinks, onOpen = onOpenExternal)
             }
         }
 
@@ -560,3 +570,32 @@ private const val EPISODE_COLUMNS = 5
 
 /** Jumlah episode per rentang pada chip rentang episode. */
 private const val RANGE_SIZE = 100
+
+/** Baris tombol "Tonton di platform resmi": tautan streaming berlisensi dari AniList. */
+@Composable
+private fun WatchLinksRow(links: List<WatchLink>, onOpen: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Tonton di platform resmi",
+            style = MaterialTheme.typography.labelLarge,
+            color = KairoColors.TextSecondary,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            links.forEach { link ->
+                GlassChip(label = link.site, selected = false, onClick = { onOpen(link.url) })
+            }
+        }
+    }
+}

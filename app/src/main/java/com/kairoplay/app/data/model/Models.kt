@@ -2,6 +2,9 @@ package com.kairoplay.app.data.model
 
 import java.util.Locale
 
+/** Tautan ke platform streaming resmi (mis. Crunchyroll, Netflix, Bilibili). */
+data class WatchLink(val site: String, val url: String)
+
 /** Model domain anime yang dipakai seluruh UI (dipetakan dari Jikan atau dari database lokal). */
 data class Anime(
     val malId: Int,
@@ -30,6 +33,8 @@ data class Anime(
     val bannerUrl: String? = null,
     /** Jumlah pengguna yang memasukkan anime ini ke daftar mereka di AniList (ukuran popularitas). */
     val popularity: Int? = null,
+    /** Tautan resmi untuk menonton di platform berlisensi (data AniList); kosong jika tidak ada. */
+    val watchLinks: List<WatchLink> = emptyList(),
 ) {
     val isAiring: Boolean
         get() = status?.contains("Currently", ignoreCase = true) == true

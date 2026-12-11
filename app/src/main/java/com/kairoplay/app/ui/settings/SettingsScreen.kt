@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +69,7 @@ fun SettingsScreen(
     val maxHeight by viewModel.maxVideoHeight.collectAsStateWithLifecycle()
     val sbUrl by viewModel.supabaseUrl.collectAsStateWithLifecycle()
     val sbKey by viewModel.supabaseKey.collectAsStateWithLifecycle()
+    val blockedUsers by viewModel.blockedUsers.collectAsStateWithLifecycle()
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -90,6 +92,25 @@ fun SettingsScreen(
                     LinkRow("Premium", onOpenPremium)
                     LinkRow("Donasi", onOpenDonate)
                     LinkRow("Clan", onOpenClan)
+                }
+
+                if (blockedUsers.isNotEmpty()) {
+                    SettingsCard(title = "Pengguna diblokir") {
+                        blockedUsers.forEach { user ->
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text(
+                                    text = user.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = KairoColors.TextPrimary,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { viewModel.unblock(user.id) }) {
+                                    Text("Buka blokir", color = KairoColors.IceCyanSoft)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 ServerCard(url = sbUrl, key = sbKey, onSave = viewModel::saveSupabase)
@@ -170,14 +191,19 @@ fun SettingsScreen(
                     )
                 }
 
+                var showLegal by remember { mutableStateOf(false) }
+                if (showLegal) LegalDialog(onDismiss = { showLegal = false })
+
                 SettingsCard(title = "Tentang KairoPlay") {
                     Text(
                         text = "Data anime (judul, poster, skor, jadwal tayang) berasal dari AniList dan MyAnimeList (Jikan). " +
                             "KairoPlay tidak menyediakan atau menyimpan video anime. Pemutar hanya memutar sumber " +
-                            "yang Anda atur sendiri di atas, dan tombol Trailer membuka trailer resmi di YouTube.",
+                            "yang Anda atur sendiri di atas, sedangkan tombol Trailer dan \"Tonton di platform resmi\" " +
+                            "membuka trailer dan layanan streaming berlisensi.",
                         style = MaterialTheme.typography.bodySmall,
                         color = KairoColors.TextSecondary,
                     )
+                    LinkRow("Privasi & aturan komunitas") { showLegal = true }
                 }
             }
         }

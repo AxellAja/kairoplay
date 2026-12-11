@@ -1,6 +1,8 @@
 package com.kairoplay.app.ui.chat
 
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalContext
 import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +58,7 @@ fun ChatScreen(
     viewModel: ChatViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     PollWhileStarted(intervalMs = 4_000L) { viewModel.refresh() }
 
@@ -118,7 +121,10 @@ fun ChatScreen(
                             message = message,
                             mine = message.userId == state.me?.id,
                             canDelete = message.userId == state.me?.id || state.me?.isAdmin == true,
+                            canModerate = state.loggedIn && message.userId != state.me?.id,
                             onDelete = { viewModel.delete(message) },
+                            onReport = { viewModel.report(message) { text -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() } },
+                            onBlock = { viewModel.blockSender(message) { text -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() } },
                         )
                     }
                 }
@@ -191,7 +197,10 @@ private fun MessageBubble(
     message: ChatMessage,
     mine: Boolean,
     canDelete: Boolean,
+    canModerate: Boolean,
     onDelete: () -> Unit,
+    onReport: () -> Unit,
+    onBlock: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val author = message.profiles
@@ -217,7 +226,7 @@ private fun MessageBubble(
                     .widthIn(max = 280.dp)
                     .clip(shape)
                     .background(if (mine) KairoColors.Blue else KairoColors.Surface)
-                    .then(if (canDelete) Modifier.kairoClickable { menuOpen = true } else Modifier)
+                    .then(if (canDelete || canModerate) Modifier.kairoClickable { menuOpen = true } else Modifier)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 if (!mine) {
@@ -240,13 +249,31 @@ private fun MessageBubble(
                 )
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text("Hapus pesan") },
-                    onClick = {
-                        menuOpen = false
-                        onDelete()
-                    },
-                )
+                if (canDelete) {
+                    DropdownMenuItem(
+                        text = { Text("Hapus pesan") },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
+                }
+                if (canModerate) {
+                    DropdownMenuItem(
+                        text = { Text("Laporkan") },
+                        onClick = {
+                            menuOpen = false
+                            onReport()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Blokir pengguna") },
+                        onClick = {
+                            menuOpen = false
+                            onBlock()
+                        },
+                    )
+                }
             }
         }
     }

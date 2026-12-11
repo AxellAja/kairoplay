@@ -95,6 +95,7 @@ internal object AniListQueries {
             ...M
             description(asHtml: false)
             trailer { id site }
+            externalLinks { site url type }
             season
             seasonYear
             startDate { year }

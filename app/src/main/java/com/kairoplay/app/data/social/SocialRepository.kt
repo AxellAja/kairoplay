@@ -1,6 +1,8 @@
 package com.kairoplay.app.data.social
 
 import com.kairoplay.app.data.remote.NetworkModule
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -8,6 +10,7 @@ import kotlinx.serialization.json.put
 /** Komentar, Timeline, chat, clan, laporan, dan konfigurasi (donasi/premium) di server Supabase. */
 class SocialRepository(
     private val client: SupabaseClient,
+    private val blocked: BlockedUsersStore,
 ) {
     private val json = NetworkModule.json
 
@@ -23,8 +26,17 @@ class SocialRepository(
 
     private suspend fun comments(query: List<Pair<String, String>>): List<Comment> {
         val text = client.rest("GET", "comments", query)
+        val hidden = blocked.ids.first()
         return json.decodeFromString(ListSerializer(Comment.serializer()), text)
+            .filter { it.userId !in hidden }
     }
+
+    /** Pengguna yang diblokir: kontennya disembunyikan dari komentar, Timeline, dan chat. */
+    val blockedUsers: Flow<List<BlockedUser>> = blocked.users
+
+    suspend fun blockUser(userId: String, name: String) = blocked.block(userId, name)
+
+    suspend fun unblockUser(userId: String) = blocked.unblock(userId)
 
     // ---------------- Komentar ----------------
 
@@ -161,11 +173,13 @@ class SocialRepository(
                 "limit" to limit.toString(),
             ),
         )
+        val hidden = blocked.ids.first()
         json.decodeFromString(ListSerializer(ChatMessage.serializer()), text)
+            .filter { it.userId !in hidden }
     }
 
     suspend fun latestMessage(room: String = "global"): ChatMessage? =
-        messages(room, 1).getOrNull()?.firstOrNull()
+        messages(room, 10).getOrNull()?.firstOrNull()
 
     suspend fun sendMessage(room: String, body: String): Result<ChatMessage> = attempt {
         val text = body.trim()

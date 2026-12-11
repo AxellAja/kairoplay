@@ -355,6 +355,13 @@ private fun CommentRow(
                                     viewModel.report(comment)
                                 },
                             )
+                            DropdownMenuItem(
+                                text = { Text("Blokir pengguna") },
+                                onClick = {
+                                    menuOpen = false
+                                    viewModel.blockAuthor(comment)
+                                },
+                            )
                         }
                     }
                 }

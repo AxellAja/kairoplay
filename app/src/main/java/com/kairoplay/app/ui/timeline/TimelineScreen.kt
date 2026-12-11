@@ -147,6 +147,7 @@ fun TimelineContent(
                             onOpenAnime = { onOpenAnime(comment.animeId) },
                             onDelete = { viewModel.delete(comment) },
                             onReport = { viewModel.report(comment) },
+                            onBlock = { viewModel.blockAuthor(comment) },
                         )
                     }
                     if (state.canLoadMore) {
@@ -296,6 +297,7 @@ private fun TimelineCard(
     onOpenAnime: () -> Unit,
     onDelete: () -> Unit,
     onReport: () -> Unit,
+    onBlock: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val author = comment.profiles
@@ -348,6 +350,13 @@ private fun TimelineCard(
                                         onClick = {
                                             menuOpen = false
                                             onReport()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Blokir pengguna") },
+                                        onClick = {
+                                            menuOpen = false
+                                            onBlock()
                                         },
                                     )
                                 }

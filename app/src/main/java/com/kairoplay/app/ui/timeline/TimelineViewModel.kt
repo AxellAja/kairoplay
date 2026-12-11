@@ -149,6 +149,19 @@ class TimelineViewModel(
         }
     }
 
+    fun blockAuthor(comment: Comment) {
+        val name = comment.profiles?.username?.takeIf { it.isNotBlank() } ?: "Pengguna"
+        viewModelScope.launch {
+            social.blockUser(comment.userId, name)
+            _state.update { st ->
+                st.copy(
+                    items = st.items.filter { it.userId != comment.userId },
+                    notice = "$name diblokir. Kelola di Pengaturan.",
+                )
+            }
+        }
+    }
+
     fun report(comment: Comment) {
         viewModelScope.launch {
             social.report("comment", comment.id, "").fold(

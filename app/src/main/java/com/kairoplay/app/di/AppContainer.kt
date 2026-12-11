@@ -13,6 +13,7 @@ import com.kairoplay.app.data.repository.LibraryRepository
 import com.kairoplay.app.data.repository.ProfileRepository
 import com.kairoplay.app.data.repository.SubscriptionRepository
 import com.kairoplay.app.data.social.AuthRepository
+import com.kairoplay.app.data.social.BlockedUsersStore
 import com.kairoplay.app.data.social.SocialRepository
 import com.kairoplay.app.data.social.SupabaseClient
 import com.kairoplay.app.data.stream.StreamProvider
@@ -61,7 +62,9 @@ class AppContainer(context: Context) {
 
     val authRepository = AuthRepository(supabase, appScope)
 
-    val socialRepository = SocialRepository(supabase)
+    val blockedUsers = BlockedUsersStore(appContext)
+
+    val socialRepository = SocialRepository(supabase, blockedUsers)
 
     /** Status Premium gabungan (akun + pembelian Google Play). */
     val premiumRepository = PremiumRepository(walletRepository, authRepository, appScope)

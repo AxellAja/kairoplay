@@ -216,6 +216,22 @@ class CommentsViewModel(
         }
     }
 
+    /** Blokir penulis komentar: komentarnya (dan balasannya) disembunyikan di perangkat ini. */
+    fun blockAuthor(comment: Comment) {
+        val name = comment.profiles?.username?.takeIf { it.isNotBlank() } ?: "Pengguna"
+        viewModelScope.launch {
+            social.blockUser(comment.userId, name)
+            _state.update { st ->
+                st.copy(
+                    comments = st.comments.filter { it.userId != comment.userId },
+                    replies = st.replies.mapValues { (_, list) -> list.filter { it.userId != comment.userId } },
+                    notice = "$name diblokir. Kelola di Pengaturan.",
+                    noticeIsError = false,
+                )
+            }
+        }
+    }
+
     fun report(comment: Comment) {
         viewModelScope.launch {
             social.report("comment", comment.id, "").fold(

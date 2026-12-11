@@ -14,8 +14,9 @@ android {
         applicationId = "com.kairoplay.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Play Store menolak versionCode yang sama dua kali: workflow rilis mengirim -PversionCode=<nomor run>.
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
         // Server akun bawaan (kunci anon Supabase memang publik). Bisa juga diisi dari dalam aplikasi: Pengaturan.
         buildConfigField("String", "SUPABASE_URL", "\"${(project.findProperty("supabase.url") as String?).orEmpty()}\"")

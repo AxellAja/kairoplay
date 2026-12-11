@@ -59,7 +59,8 @@ object AppViewModelProvider {
             )
         }
         initializer {
-            SettingsViewModel(kairoApp().container.settings)
+            val container = kairoApp().container
+            SettingsViewModel(container.settings, container.blockedUsers)
         }
         initializer {
             val container = kairoApp().container

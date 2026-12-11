@@ -114,6 +114,25 @@ class ChatViewModel(
         }
     }
 
+    /** Blokir pengirim: pesannya disembunyikan di perangkat ini. [onResult] menerima teks untuk Toast. */
+    fun blockSender(message: ChatMessage, onResult: (String) -> Unit) {
+        val name = message.profiles?.username?.takeIf { it.isNotBlank() } ?: "Pengguna"
+        viewModelScope.launch {
+            social.blockUser(message.userId, name)
+            _state.update { st -> st.copy(messages = st.messages.filter { it.userId != message.userId }) }
+            onResult("$name diblokir. Kelola di Pengaturan.")
+        }
+    }
+
+    fun report(message: ChatMessage, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            social.report("message", message.id, "").fold(
+                onSuccess = { onResult("Laporan terkirim. Terima kasih.") },
+                onFailure = { e -> onResult(e.message ?: "Gagal mengirim laporan.") },
+            )
+        }
+    }
+
     fun delete(message: ChatMessage) {
         viewModelScope.launch {
             social.deleteMessage(message.id).fold(

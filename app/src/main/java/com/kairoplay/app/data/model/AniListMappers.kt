@@ -41,8 +41,23 @@ fun AniMedia.toDomain(latestEpisode: Int? = null, isNew: Boolean = false, airing
         trailerUrl = trailerLink(trailer?.site, trailer?.id),
         bannerUrl = bannerImage?.takeIf { it.isNotBlank() },
         popularity = popularity?.takeIf { it > 0 },
+        watchLinks = officialWatchLinks(),
     )
 }
+
+/** Tautan streaming resmi dari AniList: hanya tipe STREAMING berskema https, satu per situs, maksimal 6. */
+private fun AniMedia.officialWatchLinks(): List<WatchLink> =
+    externalLinks.orEmpty()
+        .asSequence()
+        .filter { it.type.equals("STREAMING", ignoreCase = true) }
+        .mapNotNull { link ->
+            val site = link.site?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val url = link.url?.trim()?.takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+            WatchLink(site, url)
+        }
+        .distinctBy { it.site.lowercase() }
+        .take(6)
+        .toList()
 
 /** Jumlah episode tertinggi yang sudah tayang menurut AniList (0 jika belum diketahui). */
 fun AniMedia.airedEpisodes(): Int {

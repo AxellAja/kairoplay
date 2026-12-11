@@ -1,0 +1,42 @@
+name: Buat kunci unggah
+
+# Manual, sekali saja. Membuat kunci unggah Play Store dan mencetak teks base64-nya di log
+# supaya bisa disalin ke GitHub Secrets (PLAY_KEYSTORE_BASE64). Lihat docs/PLAY_STORE.md.
+# Setelah disalin, HAPUS run ini (Actions > run > Delete) agar base64 tidak tersisa di log.
+on:
+  workflow_dispatch:
+    inputs:
+      password:
+        description: "Sandi kunci (min. 8 karakter, tanpa spasi). Catat baik-baik."
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Buat keystore
+        env:
+          PASSWORD: ${{ inputs.password }}
+        run: |
+          if [ "${#PASSWORD}" -lt 8 ]; then echo "::error::Sandi minimal 8 karakter"; exit 1; fi
+          keytool -genkeypair -v -storetype PKCS12 \
+            -keystore upload.jks -alias kairo-upload \
+            -keyalg RSA -keysize 2048 -validity 10950 \
+            -storepass "$PASSWORD" -keypass "$PASSWORD" \
+            -dname "CN=KairoPlay Upload, O=KairoPlay, C=ID"
+          base64 -w0 upload.jks > upload.jks.b64
+          echo "::group::PLAY_KEYSTORE_BASE64 (salin seluruh baris di bawah)"
+          cat upload.jks.b64; echo
+          echo "::endgroup::"
+          echo "Alias: kairo-upload"
+          keytool -list -keystore upload.jks -storepass "$PASSWORD" | grep -E "fingerprint|Certificate"
+
+      - name: Simpan cadangan kunci
+        uses: actions/upload-artifact@v4
+        with:
+          name: upload-keystore
+          path: upload.jks
+          retention-days: 7

@@ -69,8 +69,16 @@ data class AniMedia(
     val studios: AniStudios? = null,
     val nextAiringEpisode: AniNextEpisode? = null,
     val trailer: AniTrailer? = null,
+    val externalLinks: List<AniExternalLink>? = null,
     val bannerImage: String? = null,
     val popularity: Int? = null,
+)
+
+@Serializable
+data class AniExternalLink(
+    val site: String? = null,
+    val url: String? = null,
+    val type: String? = null,
 )
 
 @Serializable
