@@ -1,7 +1,7 @@
 package com.kairoplay.app.ui.chat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,7 +170,7 @@ fun ChatScreen(
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(if (state.draft.isBlank() || state.sending) KairoColors.SurfaceHigh else KairoColors.Blue)
-                            .clickable(enabled = state.draft.isNotBlank() && !state.sending, onClick = viewModel::send),
+                            .kairoClickable(enabled = state.draft.isNotBlank() && !state.sending, onClick = viewModel::send),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -217,7 +217,7 @@ private fun MessageBubble(
                     .widthIn(max = 280.dp)
                     .clip(shape)
                     .background(if (mine) KairoColors.Blue else KairoColors.Surface)
-                    .then(if (canDelete) Modifier.clickable { menuOpen = true } else Modifier)
+                    .then(if (canDelete) Modifier.kairoClickable { menuOpen = true } else Modifier)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 if (!mine) {

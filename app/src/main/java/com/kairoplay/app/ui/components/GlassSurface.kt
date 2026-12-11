@@ -2,7 +2,7 @@ package com.kairoplay.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,7 +120,7 @@ fun GlassSurface(
                 )
             }
             .border(width = 1.dp, brush = edge, shape = shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.kairoClickable(onClick = onClick) else Modifier),
         contentAlignment = contentAlignment,
         content = content,
     )

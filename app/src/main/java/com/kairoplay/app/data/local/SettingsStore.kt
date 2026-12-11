@@ -40,6 +40,13 @@ class SettingsStore(context: Context) {
     /** Tinggi video maksimum pilihan pengguna dalam piksel (0 = otomatis). */
     val maxVideoHeight: Flow<Int> = prefs.map { it[KEY_MAX_HEIGHT] ?: 0 }.distinctUntilChanged()
 
+    /** Animasi gerak (efek tekan, transisi layar). Default aktif. */
+    val animationsEnabled: Flow<Boolean> = prefs.map { it[KEY_ANIM] ?: true }.distinctUntilChanged()
+
+    suspend fun setAnimationsEnabled(value: Boolean) {
+        store.edit { it[KEY_ANIM] = value }
+    }
+
     /** Alamat proyek Supabase dan kunci anon yang diisi pengguna (kosong = pakai bawaan aplikasi). */
     val supabaseUrl: Flow<String> = prefs.map { it[KEY_SB_URL].orEmpty() }.distinctUntilChanged()
 
@@ -86,6 +93,7 @@ class SettingsStore(context: Context) {
         val KEY_MANUAL_URL = stringPreferencesKey("last_manual_url")
         val KEY_SPEED = floatPreferencesKey("playback_speed")
         val KEY_AUTO_NEXT = booleanPreferencesKey("auto_play_next")
+        val KEY_ANIM = booleanPreferencesKey("animations_enabled")
         val KEY_MAX_HEIGHT = intPreferencesKey("max_video_height")
         val KEY_SB_URL = stringPreferencesKey("supabase_url")
         val KEY_SB_KEY = stringPreferencesKey("supabase_key")

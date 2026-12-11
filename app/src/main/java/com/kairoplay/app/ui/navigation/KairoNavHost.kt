@@ -37,6 +37,8 @@ import com.kairoplay.app.ui.premium.PremiumScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
 import com.kairoplay.app.ui.settings.SettingsScreen
 import com.kairoplay.app.ui.theme.KairoColors
+import com.kairoplay.app.ui.theme.LocalAnimationsEnabled
+import com.kairoplay.app.ui.theme.orNone
 
 /**
  * Rute aplikasi. Argumen dibaca ViewModel lewat SavedStateHandle dengan nama yang sama
@@ -110,6 +112,7 @@ fun KairoNavHost(
     openMalId: Int? = null,
     onOpenHandled: () -> Unit = {},
 ) {
+    val animations = LocalAnimationsEnabled.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -119,10 +122,10 @@ fun KairoNavHost(
             navController = navController,
             startDestination = Routes.MAIN,
             modifier = Modifier.fillMaxSize(),
-            enterTransition = { pushEnter() },
-            exitTransition = { pushExit() },
-            popEnterTransition = { popEnter() },
-            popExitTransition = { popExit() },
+            enterTransition = { pushEnter().orNone(animations) },
+            exitTransition = { pushExit().orNone(animations) },
+            popEnterTransition = { popEnter().orNone(animations) },
+            popExitTransition = { popExit().orNone(animations) },
         ) {
             composable(Routes.MAIN) {
                 MainScreen(

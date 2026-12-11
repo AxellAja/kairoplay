@@ -1,6 +1,6 @@
 package com.kairoplay.app.ui.settings
 
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +63,7 @@ fun SettingsScreen(
 ) {
     val template by viewModel.streamTemplate.collectAsStateWithLifecycle()
     val autoNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
+    val animations by viewModel.animationsEnabled.collectAsStateWithLifecycle()
     val maxHeight by viewModel.maxVideoHeight.collectAsStateWithLifecycle()
     val sbUrl by viewModel.supabaseUrl.collectAsStateWithLifecycle()
     val sbKey by viewModel.supabaseKey.collectAsStateWithLifecycle()
@@ -90,6 +91,32 @@ fun SettingsScreen(
                 }
 
                 ServerCard(url = sbUrl, key = sbKey, onSave = viewModel::saveSupabase)
+
+                SettingsCard(title = "Tampilan") {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Animasi gerak",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = KairoColors.TextPrimary,
+                            )
+                            Text(
+                                text = "Efek membal saat menekan tombol dan transisi antar layar. " +
+                                    "Matikan jika HP terasa berat atau kamu tidak suka gerakan.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = KairoColors.TextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = animations,
+                            onCheckedChange = viewModel::setAnimationsEnabled,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = KairoColors.Blue,
+                                checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                            ),
+                        )
+                    }
+                }
 
                 SettingsCard(title = "Pemutar") {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -215,7 +242,7 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .padding(vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {

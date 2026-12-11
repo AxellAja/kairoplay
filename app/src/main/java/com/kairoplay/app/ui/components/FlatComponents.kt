@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -47,7 +47,7 @@ fun FlatCard(
             .clip(shape)
             .background(color)
             .border(1.dp, Color.White.copy(alpha = borderAlpha), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.kairoClickable(onClick = onClick) else Modifier),
         contentAlignment = contentAlignment,
         content = content,
     )
@@ -79,7 +79,7 @@ fun SegmentedToggle(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(bg)
-                    .clickable { onSelect(index) }
+                    .kairoClickable { onSelect(index) }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -111,7 +111,7 @@ fun FlatChip(
         modifier = modifier
             .clip(CircleShape)
             .background(bg)
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {

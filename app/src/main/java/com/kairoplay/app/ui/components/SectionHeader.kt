@@ -2,7 +2,7 @@ package com.kairoplay.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,7 +55,7 @@ fun SectionHeader(
                     .clip(CircleShape)
                     .background(KairoColors.Surface)
                     .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                    .clickable(onClick = onAction)
+                    .kairoClickable(onClick = onAction)
                     .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

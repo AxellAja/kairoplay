@@ -9,11 +9,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.kairoplay.app.notify.EpisodeNotifier
 import com.kairoplay.app.ui.navigation.KairoNavHost
 import com.kairoplay.app.ui.player.PipState
 import com.kairoplay.app.ui.theme.KairoPlayTheme
+import com.kairoplay.app.ui.theme.LocalAnimationsEnabled
 
 class MainActivity : ComponentActivity() {
 
@@ -36,12 +40,16 @@ class MainActivity : ComponentActivity() {
         // Hanya pada peluncuran baru (bukan saat Activity dibuat ulang) agar detail tidak terbuka dua kali.
         if (savedInstanceState == null) pendingMalId.value = openMalIdFrom(intent)
 
+        val settings = (application as KairoPlayApp).container.settings
         setContent {
+            val animations by settings.animationsEnabled.collectAsState(initial = true)
             KairoPlayTheme {
-                KairoNavHost(
-                    openMalId = pendingMalId.value,
-                    onOpenHandled = { pendingMalId.value = null },
-                )
+                CompositionLocalProvider(LocalAnimationsEnabled provides animations) {
+                    KairoNavHost(
+                        openMalId = pendingMalId.value,
+                        onOpenHandled = { pendingMalId.value = null },
+                    )
+                }
             }
         }
     }

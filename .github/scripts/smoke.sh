@@ -129,10 +129,16 @@ else
 fi
 
 echo "== logcat error"
-adb logcat -d -t 2000 -s AndroidRuntime:E DEBUG:E | head -80
-if adb logcat -d | grep -E "FATAL EXCEPTION|ClassNotFoundException|NoSuchMethodException|SerializationException|MissingFieldException" | grep -v "chatty" | head -5 | grep -q .; then
-  echo "TERDETEKSI EXCEPTION FATAL / REFLEKSI DI LOGCAT"
-  adb logcat -d | grep -E -A12 "FATAL EXCEPTION|ClassNotFoundException|NoSuchMethodException|SerializationException|MissingFieldException" | head -60
+# Hanya crash milik aplikasi ini (proses com.kairoplay.app); galat sistem/Google Play Services diabaikan.
+adb logcat -d -t 3000 -s AndroidRuntime:E DEBUG:E | head -60
+if adb logcat -d -s AndroidRuntime:E | grep -q "Process: $PKG"; then
+  echo "TERDETEKSI CRASH APLIKASI"
+  adb logcat -d -s AndroidRuntime:E | grep -A25 "Process: $PKG" | head -60
+  fail=1
+fi
+if adb logcat -d | grep -E "$PKG|com\.kairoplay" | grep -E "ClassNotFoundException|NoSuchMethodException|SerializationException|MissingFieldException|NoSuchFieldException" | grep -q .; then
+  echo "TERDETEKSI GALAT REFLEKSI DI KODE APLIKASI (cek aturan R8)"
+  adb logcat -d | grep -E "$PKG|com\.kairoplay" | grep -E "ClassNotFoundException|NoSuchMethodException|SerializationException|MissingFieldException|NoSuchFieldException" | head -20
   fail=1
 fi
 

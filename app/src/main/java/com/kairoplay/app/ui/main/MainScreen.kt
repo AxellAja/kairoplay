@@ -2,6 +2,8 @@ package com.kairoplay.app.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,7 +11,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +62,7 @@ import com.kairoplay.app.ui.timeline.TimelineContent
 import com.kairoplay.app.ui.timeline.TimelineViewModel
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.ui.theme.LocalAnimationsEnabled
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 
@@ -113,6 +116,7 @@ fun MainScreen(
         )
     }
 
+    val animationsOn = LocalAnimationsEnabled.current
     CompositionLocalProvider(LocalHazeState provides hazeState) {
         Box(modifier = Modifier.fillMaxSize()) {
 
@@ -128,9 +132,13 @@ fun MainScreen(
                     targetState = tab,
                     modifier = Modifier.fillMaxSize(),
                     transitionSpec = {
-                        val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                        (fadeIn(tween(300)) + slideInHorizontally(tween(320)) { width -> direction * width / 12 }) togetherWith
-                            (fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { width -> -direction * width / 12 })
+                        if (!animationsOn) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                            (fadeIn(tween(300)) + slideInHorizontally(tween(320)) { width -> direction * width / 12 }) togetherWith
+                                (fadeOut(tween(180)) + slideOutHorizontally(tween(240)) { width -> -direction * width / 12 })
+                        }
                     },
                     label = "tabContent",
                 ) { current ->
@@ -209,7 +217,7 @@ fun MainScreen(
                         .shadow(elevation = 10.dp, shape = CircleShape)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .clickable(onClick = onOpenSettings),
+                        .kairoClickable(onClick = onOpenSettings),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

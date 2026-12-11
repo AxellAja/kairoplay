@@ -1,7 +1,7 @@
 package com.kairoplay.app.ui.schedule
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -230,7 +230,7 @@ private fun DayCell(
             modifier = Modifier
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (selected) KairoColors.Blue else Color.Transparent)
-                .clickable(onClick = onClick)
+                .kairoClickable(onClick = onClick)
                 .padding(horizontal = 11.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -333,7 +333,7 @@ private fun TimelineRow(anime: Anime, nowSeconds: Long, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .timelineRail(aired = aired, dotY = 28.dp, hasDot = airingAt != null)
             .padding(horizontal = SidePadding, vertical = 9.dp),
     ) {

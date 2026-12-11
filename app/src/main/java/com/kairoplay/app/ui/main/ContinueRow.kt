@@ -1,7 +1,7 @@
 package com.kairoplay.app.ui.main
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,7 +78,7 @@ private fun ContinueThumb(item: HistoryItem, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .width(164.dp)
-            .clickable(onClick = onClick),
+            .kairoClickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier

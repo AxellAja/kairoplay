@@ -3,7 +3,7 @@ package com.kairoplay.app.ui.home
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -497,7 +497,7 @@ private fun ProfileCard(
                         .size(52.dp)
                         .clip(CircleShape)
                         .background(KairoColors.SurfaceHigh)
-                        .clickable(onClick = onOpenNotifications),
+                        .kairoClickable(onClick = onOpenNotifications),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -747,7 +747,7 @@ private fun BannerSlide(rank: Int, anime: Anime, onClick: () -> Unit) {
             .fillMaxWidth()
             .aspectRatio(BannerAspect)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .kairoClickable(onClick = onClick),
     ) {
         PosterImage(
             url = anime.bannerUrl ?: anime.imageUrl,
@@ -968,7 +968,7 @@ private fun GenreChip(label: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(16.dp))
             .background(KairoColors.Surface)
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1087,7 +1087,7 @@ private fun HotCard(
     Box(
         modifier = modifier
             .clip(shape)
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(

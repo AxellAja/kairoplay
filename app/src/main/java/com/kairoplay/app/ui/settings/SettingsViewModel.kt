@@ -18,6 +18,9 @@ class SettingsViewModel(private val settings: SettingsStore) : ViewModel() {
     val autoPlayNext: StateFlow<Boolean> = settings.autoPlayNext
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val animationsEnabled: StateFlow<Boolean> = settings.animationsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
@@ -44,6 +47,10 @@ class SettingsViewModel(private val settings: SettingsStore) : ViewModel() {
 
     fun setAutoPlayNext(value: Boolean) {
         viewModelScope.launch { settings.setAutoPlayNext(value) }
+    }
+
+    fun setAnimationsEnabled(value: Boolean) {
+        viewModelScope.launch { settings.setAnimationsEnabled(value) }
     }
 
     fun setMaxVideoHeight(value: Int) {

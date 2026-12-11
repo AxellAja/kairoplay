@@ -2,7 +2,7 @@ package com.kairoplay.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -155,7 +155,7 @@ fun FlatButton(
             .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(if (enabled) bg else bg.copy(alpha = 0.4f))
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (enabled) Modifier.kairoClickable(onClick = onClick) else Modifier)
             .padding(horizontal = 22.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -286,7 +286,7 @@ fun RoundFab(
                 .size(58.dp)
                 .clip(CircleShape)
                 .background(Color.White)
-                .clickable(onClick = onClick),
+                .kairoClickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

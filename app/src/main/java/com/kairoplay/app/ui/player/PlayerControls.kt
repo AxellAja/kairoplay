@@ -6,7 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -515,7 +515,7 @@ fun VolumeControl(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .clickable { onChange(if (volume <= 0.001f) 1f else 0f) },
+                .kairoClickable { onChange(if (volume <= 0.001f) 1f else 0f) },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

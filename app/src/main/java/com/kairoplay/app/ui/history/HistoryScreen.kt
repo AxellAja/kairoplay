@@ -2,7 +2,7 @@ package com.kairoplay.app.ui.history
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -265,7 +265,7 @@ private fun HistoryHeader(
                 .clip(CircleShape)
                 .background(if (selecting) KairoColors.Blue else KairoColors.Surface)
                 .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-                .clickable(onClick = onToggleSelecting),
+                .kairoClickable(onClick = onToggleSelecting),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -287,7 +287,7 @@ private fun HeroCard(item: HistoryItem, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(190.dp)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .kairoClickable(onClick = onClick),
     ) {
         PosterImage(
             url = item.anime.imageUrl,
@@ -390,7 +390,7 @@ private fun HistoryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -404,7 +404,7 @@ private fun HistoryRow(
                 .width(66.dp)
                 .height(96.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = if (selecting) onClick else onPosterClick),
+                .kairoClickable(onClick = if (selecting) onClick else onPosterClick),
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -532,7 +532,7 @@ private fun SelectionBar(
                 color = KairoColors.IceCyanSoft,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .clickable(onClick = onToggleAll)
+                    .kairoClickable(onClick = onToggleAll)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -540,7 +540,7 @@ private fun SelectionBar(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(if (count > 0) KairoColors.Progress else Color.White.copy(alpha = 0.12f))
-                    .clickable(enabled = count > 0, onClick = onDelete)
+                    .kairoClickable(enabled = count > 0, onClick = onDelete)
                     .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(

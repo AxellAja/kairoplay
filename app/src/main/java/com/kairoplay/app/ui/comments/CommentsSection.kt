@@ -1,6 +1,6 @@
 package com.kairoplay.app.ui.comments
 
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +72,7 @@ fun LazyListScope.commentsSection(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .clickable(onClick = viewModel::load),
+                        .kairoClickable(onClick = viewModel::load),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -153,7 +153,7 @@ fun LazyListScope.commentsSection(
                         modifier = Modifier
                             .padding(start = 54.dp, top = 4.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { viewModel.toggleReplies(comment.id) }
+                            .kairoClickable { viewModel.toggleReplies(comment.id) }
                             .padding(horizontal = 6.dp, vertical = 4.dp),
                     )
                 }
@@ -228,7 +228,7 @@ private fun Composer(state: CommentsUiState, viewModel: CommentsViewModel, onLog
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .clickable(onClick = viewModel::cancelReply),
+                        .kairoClickable(onClick = viewModel::cancelReply),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(KairoIcons.Close, contentDescription = "Batal membalas", tint = KairoColors.TextSecondary, modifier = Modifier.size(18.dp))
@@ -317,7 +317,7 @@ private fun CommentRow(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .clickable { menuOpen = true },
+                            .kairoClickable { menuOpen = true },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -383,7 +383,7 @@ private fun CommentRow(
                     modifier = Modifier
                         .padding(top = 2.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { viewModel.replyTo(comment) }
+                        .kairoClickable { viewModel.replyTo(comment) }
                         .padding(vertical = 4.dp, horizontal = 2.dp),
                 )
             }

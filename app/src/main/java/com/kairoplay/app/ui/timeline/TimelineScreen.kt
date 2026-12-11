@@ -2,7 +2,7 @@ package com.kairoplay.app.ui.timeline
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +99,7 @@ fun TimelineContent(
                     color = KairoColors.IceCyanSoft,
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clickable(onClick = viewModel::dismissNotice),
+                        .kairoClickable(onClick = viewModel::dismissNotice),
                 )
             }
         }
@@ -226,7 +226,7 @@ private fun AccountHeader(
             return@Column
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable(onClick = onOpenProfile)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.kairoClickable(onClick = onOpenProfile)) {
             UserAvatar(name = me?.username.orEmpty(), avatarUrl = me?.avatarUrl, size = 64.dp)
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -238,7 +238,7 @@ private fun AccountHeader(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onOpenProfile),
+                    .kairoClickable(onClick = onOpenProfile),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -322,7 +322,7 @@ private fun TimelineCard(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .clickable { menuOpen = true },
+                                    .kairoClickable { menuOpen = true },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -364,7 +364,7 @@ private fun TimelineCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onOpenAnime),
+                .kairoClickable(onClick = onOpenAnime),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PosterImage(
@@ -405,7 +405,7 @@ private fun TimelineCard(
             color = KairoColors.Blue,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onOpenAnime)
+                .kairoClickable(onClick = onOpenAnime)
                 .padding(vertical = 4.dp, horizontal = 2.dp),
         )
     }

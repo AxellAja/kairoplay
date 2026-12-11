@@ -1,7 +1,7 @@
 package com.kairoplay.app.ui.auth
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import com.kairoplay.app.ui.theme.kairoClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -206,7 +206,7 @@ private fun LinkText(text: String, onClick: () -> Unit) {
         color = KairoColors.IceCyanSoft,
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .kairoClickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     )
 }
