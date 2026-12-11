@@ -22,7 +22,11 @@ Kotlin + Jetpack Compose (Material 3) + Media3 ExoPlayer + Retrofit/OkHttp + Roo
 - Detail: chip **rentang episode** untuk judul panjang.
 - Pemutar: **pilihan kualitas** (stream HLS multi-kualitas), **Lewati 85 dtk**, **putar otomatis** episode berikutnya,
   **Picture-in-Picture** (tombol PiP atau tekan Home saat video berjalan).
-- Fitur yang butuh server (klan, komentar bersama, premium/donasi) sengaja tidak disertakan.
+- **Animasi gerak** (efek tekan + transisi layar) dengan saklar di Pengaturan > Tampilan.
+- **Dompet**: diamond dan **key**. 1 key membuka 1 episode (key tidak diperlukan untuk Premium). Key didapat dari
+  **Kotak Harian** (ketuk 5x: 100-1.000 diamond atau 1-4 key, bonus +1 key tiap 7 hari beruntun), dari menonton
+  **iklan reward**, atau ditukar dengan diamond (harga 100, diskon jadi 75).
+- **Tonton di platform resmi**: tombol tautan streaming berlisensi (data AniList) di halaman detail.
 
 ## Akun, komentar, Timeline, chat, clan, premium, donasi (Supabase)
 
@@ -37,8 +41,13 @@ hanya bagian sosial yang menampilkan petunjuk "Server akun belum diatur".
 4. Daftar di aplikasi, lalu di **Table Editor → profiles** centang `is_admin` pada akun Anda (admin bisa menghapus komentar/pesan
    siapa pun dan membaca laporan). Atur tautan donasi, kontak pembayaran Premium, dan harga di tabel `app_config`.
 
-Catatan: Premium bersifat kosmetik (lencana). Tidak ada pembayaran di dalam aplikasi; admin mengaktifkan `is_premium` secara manual
-setelah menerima pembayaran lewat kontak yang Anda atur. KairoPlay tidak menampilkan iklan untuk siapa pun.
+**Premium** (paket 1/3/6/12 bulan, sekali bayar, bukan langganan): tanpa key, bebas iklan reward, komentar tanpa batas
+harian (gratis 10/hari), kualitas sampai 1080p (gratis 720p), mini videoplayer (PiP), bonus XP 50%, bingkai avatar emas,
+lencana. Dari Google Play dibeli lewat Play Billing (produk `premium_1m`, `premium_3m`, `premium_6m`, `premium_12m`).
+Pada APK hasil unduhan langsung (bukan dari Play), admin dapat mengaktifkan `is_premium` manual di tabel `profiles`.
+
+Keamanan akun: **Profil > Hapus Akun** (fungsi `delete_my_account` di skema SQL), laporkan dan **blokir** pengguna dari menu
+komentar/chat/Timeline. Untuk rilis Play Store lihat `docs/PLAY_STORE.md` dan `docs/privacy-policy.md`.
 
 ## Build otomatis di GitHub (tanpa laptop)
 Workflow `.github/workflows/build-apk.yml` membangun APK setiap push ke `main` lalu menerbitkannya di
