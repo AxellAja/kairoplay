@@ -86,7 +86,7 @@ fun AccountSection(
             } else {
                 val me = state.me
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    UserAvatar(name = me?.username.orEmpty(), avatarUrl = me?.avatarUrl, size = 64.dp)
+                    UserAvatar(name = me?.username.orEmpty(), avatarUrl = me?.avatarUrl, size = 64.dp, premium = me?.premiumActive == true)
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         UserNameLine(profile = me)

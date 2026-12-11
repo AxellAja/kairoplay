@@ -3,6 +3,7 @@ package com.kairoplay.app.di
 import android.content.Context
 import androidx.room.Room
 import com.kairoplay.app.ads.RewardedAdManager
+import com.kairoplay.app.billing.PlayBilling
 import com.kairoplay.app.data.local.KairoDatabase
 import com.kairoplay.app.data.local.SettingsStore
 import com.kairoplay.app.data.remote.AniListSource
@@ -45,7 +46,14 @@ class AppContainer(context: Context) {
 
     val subscriptionRepository = SubscriptionRepository(database.subscriptionDao())
 
-    val profileRepository = ProfileRepository(database.libraryDao(), database.subscriptionDao())
+    /** Dompet lokal (diamond, key, episode terbuka, klaim harian, masa Premium). */
+    val walletRepository = WalletRepository(appContext)
+
+    val profileRepository = ProfileRepository(
+        libraryDao = database.libraryDao(),
+        subscriptionDao = database.subscriptionDao(),
+        premiumUntilMs = walletRepository.premiumUntilMs,
+    )
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -55,10 +63,11 @@ class AppContainer(context: Context) {
 
     val socialRepository = SocialRepository(supabase)
 
-    /** Dompet lokal (diamond, key, episode terbuka, klaim harian) dan status Premium gabungan. */
-    val walletRepository = WalletRepository(appContext)
-
+    /** Status Premium gabungan (akun + pembelian Google Play). */
     val premiumRepository = PremiumRepository(walletRepository, authRepository, appScope)
+
+    /** Pembelian Premium lewat Google Play (terhubung saat layar Premium dibuka atau aplikasi dari Play). */
+    val playBilling = PlayBilling(appContext, walletRepository, appScope)
 
     /** Iklan reward: baru dimulai saat dibutuhkan. */
     val rewardedAds = RewardedAdManager(appContext, appScope)

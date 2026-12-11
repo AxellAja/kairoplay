@@ -208,7 +208,7 @@ private fun MessageBubble(
         verticalAlignment = Alignment.Bottom,
     ) {
         if (!mine) {
-            UserAvatar(name = author?.username.orEmpty(), avatarUrl = author?.avatarUrl, size = 34.dp)
+            UserAvatar(name = author?.username.orEmpty(), avatarUrl = author?.avatarUrl, size = 34.dp, premium = author?.premiumActive == true)
             Spacer(Modifier.width(8.dp))
         }
         Box {

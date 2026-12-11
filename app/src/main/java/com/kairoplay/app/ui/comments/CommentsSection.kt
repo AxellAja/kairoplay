@@ -302,6 +302,7 @@ private fun CommentRow(
             name = author?.username.orEmpty(),
             avatarUrl = author?.avatarUrl,
             size = if (isReply) 30.dp else 40.dp,
+            premium = author?.premiumActive == true,
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

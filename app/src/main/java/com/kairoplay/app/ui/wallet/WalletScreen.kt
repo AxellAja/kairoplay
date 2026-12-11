@@ -346,7 +346,7 @@ private fun DailyBoxCard(
             ) {
                 Icon(
                     imageVector = KairoIcons.Gift,
-                    contentDescription = "Kotak harian",
+                    contentDescription = "Buka kotak harian",
                     tint = if (canClaim) Color.White else Color.White.copy(alpha = 0.35f),
                     modifier = Modifier.size(72.dp),
                 )

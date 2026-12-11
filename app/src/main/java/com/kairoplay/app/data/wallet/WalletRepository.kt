@@ -222,6 +222,51 @@ class WalletRepository(context: Context) {
         }
     }
 
+    /**
+     * Memberikan hasil pembelian Premium dari Google Play tepat satu kali per pesanan:
+     * menambah masa Premium dan diamond bonus. Mengembalikan false bila pesanan ini sudah pernah diberikan.
+     */
+    suspend fun grantPurchase(orderKey: String, days: Int, bonusDiamonds: Int): Boolean {
+        var granted = false
+        store.edit { p ->
+            val done = p[GRANTED_ORDERS].orEmpty()
+            if (orderKey in done) return@edit
+            val now = System.currentTimeMillis()
+            val base = maxOf(now, p[LOCAL_PREMIUM_UNTIL] ?: 0L)
+            p[LOCAL_PREMIUM_UNTIL] = base + days * DAY_MS
+            p[DIAMONDS] = ((p[DIAMONDS] ?: 0).toLong() + bonusDiamonds).coerceAtMost(WalletRules.MAX_BALANCE.toLong()).toInt()
+            p[GRANTED_ORDERS] = done + orderKey
+            granted = true
+        }
+        return granted
+    }
+
+    /**
+     * Memakai jatah komentar harian untuk akun gratis. Mengembalikan false bila batas [limit] hari ini
+     * sudah habis. Premium tidak memanggil fungsi ini.
+     */
+    suspend fun tryUseComment(limit: Int): Boolean {
+        var allowed = false
+        store.edit { p ->
+            val today = LocalDate.now().toEpochDay()
+            val count = if ((p[COMMENT_DAY] ?: -1L) == today) (p[COMMENT_COUNT] ?: 0) else 0
+            if (count < limit) {
+                p[COMMENT_DAY] = today
+                p[COMMENT_COUNT] = count + 1
+                allowed = true
+            }
+        }
+        return allowed
+    }
+
+    /** Mengembalikan jatah komentar bila pengiriman ke server gagal. */
+    suspend fun refundComment() {
+        store.edit { p ->
+            val today = LocalDate.now().toEpochDay()
+            if ((p[COMMENT_DAY] ?: -1L) == today) p[COMMENT_COUNT] = ((p[COMMENT_COUNT] ?: 0) - 1).coerceAtLeast(0)
+        }
+    }
+
     private fun unlockId(malId: Int, episode: Int) = "$malId:$episode"
 
     private companion object {
@@ -234,5 +279,8 @@ class WalletRepository(context: Context) {
         val UNLOCKED = stringSetPreferencesKey("unlocked_episodes")
         val SERVER_PREMIUM_UNTIL = longPreferencesKey("server_premium_until")
         val LOCAL_PREMIUM_UNTIL = longPreferencesKey("local_premium_until")
+        val GRANTED_ORDERS = stringSetPreferencesKey("granted_orders")
+        val COMMENT_DAY = longPreferencesKey("comment_day")
+        val COMMENT_COUNT = intPreferencesKey("comment_count")
     }
 }

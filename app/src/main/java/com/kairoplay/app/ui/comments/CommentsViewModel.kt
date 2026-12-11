@@ -7,6 +7,9 @@ import com.kairoplay.app.data.social.AuthRepository
 import com.kairoplay.app.data.social.Comment
 import com.kairoplay.app.data.social.Profile
 import com.kairoplay.app.data.social.SocialRepository
+import com.kairoplay.app.data.wallet.PremiumRepository
+import com.kairoplay.app.data.wallet.WalletRepository
+import com.kairoplay.app.data.wallet.WalletRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +40,8 @@ class CommentsViewModel(
     handle: SavedStateHandle,
     private val auth: AuthRepository,
     private val social: SocialRepository,
+    private val wallet: WalletRepository,
+    private val premium: PremiumRepository,
 ) : ViewModel() {
 
     private val animeId: Int = handle.get<Int>("malId") ?: 0
@@ -134,7 +139,22 @@ class CommentsViewModel(
         val episode = target?.episode ?: (s.episodeText.toIntOrNull() ?: 0)
         _state.update { it.copy(posting = true, notice = null) }
         viewModelScope.launch {
-            social.postComment(animeId, animeTitle, animeImage, episode, text, parentId).fold(
+            // Akun gratis dibatasi jatah komentar harian; Premium tanpa batas.
+            val limited = !premium.isPremiumNow()
+            if (limited && !wallet.tryUseComment(WalletRules.FREE_COMMENTS_PER_DAY)) {
+                _state.update {
+                    it.copy(
+                        posting = false,
+                        notice = "Batas ${WalletRules.FREE_COMMENTS_PER_DAY} komentar per hari untuk akun gratis tercapai. " +
+                            "Premium: komentar tanpa batas.",
+                        noticeIsError = true,
+                    )
+                }
+                return@launch
+            }
+            social.postComment(animeId, animeTitle, animeImage, episode, text, parentId).also { result ->
+                if (result.isFailure && limited) wallet.refundComment()
+            }.fold(
                 onSuccess = { created ->
                     _state.update { st ->
                         if (parentId == null) {

@@ -292,8 +292,8 @@ fun HomeContent(
         // ---------- Strip Premium ----------
         item(key = "premium-strip") {
             PremiumStrip(
-                active = socialState.me?.premiumActive == true,
-                price = socialState.info.premiumPrice,
+                active = wallet.isPremium || socialState.me?.premiumActive == true,
+                price = "",
                 onClick = onOpenPremium,
             )
         }
@@ -623,8 +623,7 @@ private fun PremiumStrip(active: Boolean, price: String, onClick: () -> Unit) {
             Text(
                 text = when {
                     active -> "Premium aktif. Terima kasih!"
-                    price.isNotBlank() -> "Mulai $price, dukung KairoPlay"
-                    else -> "Dukung KairoPlay, dapat lencana Premium"
+                    else -> "Nonton tanpa key, bebas iklan, bingkai avatar emas"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = KairoColors.TextPrimary,
@@ -682,6 +681,7 @@ private fun GlobalChatStrip(message: ChatMessage?, onClick: () -> Unit) {
                     name = message.profiles?.username.orEmpty(),
                     avatarUrl = message.profiles?.avatarUrl,
                     size = 30.dp,
+                    premium = message.profiles?.premiumActive == true,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(

@@ -161,4 +161,7 @@ dependencies {
 
     // ---------- Iklan reward (nonton iklan -> dapat key) ----------
     implementation("com.google.android.gms:play-services-ads:23.6.0")
+
+    // ---------- Pembelian Premium lewat Google Play ----------
+    implementation("com.android.billingclient:billing:7.1.1")
 }

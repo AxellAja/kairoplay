@@ -227,7 +227,7 @@ private fun AccountHeader(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.kairoClickable(onClick = onOpenProfile)) {
-            UserAvatar(name = me?.username.orEmpty(), avatarUrl = me?.avatarUrl, size = 64.dp)
+            UserAvatar(name = me?.username.orEmpty(), avatarUrl = me?.avatarUrl, size = 64.dp, premium = me?.premiumActive == true)
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 UserNameLine(profile = me)
@@ -306,7 +306,7 @@ private fun TimelineCard(
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            UserAvatar(name = author?.username.orEmpty(), avatarUrl = author?.avatarUrl, size = 46.dp)
+            UserAvatar(name = author?.username.orEmpty(), avatarUrl = author?.avatarUrl, size = 46.dp, premium = author?.premiumActive == true)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

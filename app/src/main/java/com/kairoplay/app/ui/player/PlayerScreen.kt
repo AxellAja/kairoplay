@@ -3,6 +3,7 @@
 package com.kairoplay.app.ui.player
 
 import android.app.Activity
+import android.widget.Toast
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
@@ -107,6 +108,7 @@ fun PlayerScreen(
     val walletState by viewModel.walletState.collectAsStateWithLifecycle()
     val adReady by viewModel.adReady.collectAsStateWithLifecycle()
     val gateMessage by viewModel.gateMessage.collectAsStateWithLifecycle()
+    val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val episode by viewModel.episode.collectAsStateWithLifecycle()
     val savedSpeed by viewModel.playbackSpeed.collectAsStateWithLifecycle()
     val autoPlayNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
@@ -126,7 +128,8 @@ fun PlayerScreen(
     val exoPlayer = rememberExoPlayer()
     val snapshot = rememberPlayerSnapshot(exoPlayer)
     val lifecycleOwner = LocalLifecycleOwner.current
-    val activity = LocalContext.current.findActivity()
+    val context = LocalContext.current
+    val activity = context.findActivity()
 
     PlayerSystemEffects(fullscreen = fullscreen)
     BackHandler(enabled = settingsOpen) { settingsOpen = false }
@@ -261,7 +264,13 @@ fun PlayerScreen(
             touch()
         },
         onInteraction = { touch() },
-        onQualityChange = { viewModel.setMaxVideoHeight(it) },
+        onQualityChange = { height ->
+                        if (!isPremium && height > PlayerViewModel.FREE_MAX_HEIGHT) {
+                            Toast.makeText(context, "Kualitas di atas 720p khusus Premium.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            viewModel.setMaxVideoHeight(height)
+                        }
+                    },
         onToggleAutoNext = { viewModel.setAutoPlayNext(!autoPlayNext) },
         onSkipIntro = {
             val duration = exoPlayer.duration
@@ -270,7 +279,13 @@ fun PlayerScreen(
             exoPlayer.seekTo(minOf(target, limit))
             touch()
         },
-        onEnterPip = { PipState.enter(activity) },
+        onEnterPip = {
+            if (isPremium) {
+                PipState.enter(activity)
+            } else {
+                Toast.makeText(context, "Mini videoplayer khusus Premium.", Toast.LENGTH_SHORT).show()
+            }
+        },
     )
 
     (uiState as? PlayerUiState.Locked)?.let { locked ->
@@ -305,8 +320,8 @@ fun PlayerScreen(
         (uiState is PlayerUiState.Loading || snapshot.playbackState == Player.STATE_BUFFERING)
 
     // PiP hanya masuk akal saat video berjalan tanpa error; MainActivity membaca flag ini di onUserLeaveHint.
-    LaunchedEffect(snapshot.isPlaying, errorMessage) {
-        PipState.canEnter = snapshot.isPlaying && errorMessage == null
+    LaunchedEffect(snapshot.isPlaying, errorMessage, isPremium) {
+        PipState.canEnter = snapshot.isPlaying && errorMessage == null && isPremium
     }
     DisposableEffect(Unit) {
         onDispose { PipState.canEnter = false }
@@ -484,7 +499,13 @@ fun PlayerScreen(
                     onPlayUrl = viewModel::playManualUrl,
                     qualityOptions = snapshot.availableHeights,
                     maxHeight = maxHeight,
-                    onQualityChange = { viewModel.setMaxVideoHeight(it) },
+                    onQualityChange = { height ->
+                        if (!isPremium && height > PlayerViewModel.FREE_MAX_HEIGHT) {
+                            Toast.makeText(context, "Kualitas di atas 720p khusus Premium.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            viewModel.setMaxVideoHeight(height)
+                        }
+                    },
                     autoPlayNext = autoPlayNext,
                     onAutoPlayChange = { viewModel.setAutoPlayNext(it) },
                     onSkipIntro = actions.onSkipIntro,

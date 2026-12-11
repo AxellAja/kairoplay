@@ -413,7 +413,7 @@ fun ClanDetailScreen(
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            UserAvatar(name = profile?.username.orEmpty(), avatarUrl = profile?.avatarUrl, size = 44.dp)
+                            UserAvatar(name = profile?.username.orEmpty(), avatarUrl = profile?.avatarUrl, size = 44.dp, premium = profile?.premiumActive == true)
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 UserNameLine(profile = profile)

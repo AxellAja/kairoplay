@@ -141,6 +141,8 @@ data class ProfileStats(
     val watchedMs: Long,
     val watchlistCount: Int,
     val subscriptionCount: Int,
+    /** Premium: bonus EXP +50%. */
+    val premiumBonus: Boolean = false,
 ) {
     val watchedMinutes: Long
         get() = watchedMs / 60_000L
@@ -149,7 +151,10 @@ data class ProfileStats(
         get() = String.format(Locale.US, "%.1f", watchedMs / 3_600_000.0)
 
     val xp: Long
-        get() = watchedMinutes + completedEpisodes * XP_PER_EPISODE
+        get() {
+            val base = watchedMinutes + completedEpisodes * XP_PER_EPISODE
+            return if (premiumBonus) base + base / 2 else base
+        }
 
     val level: Int
         get() {

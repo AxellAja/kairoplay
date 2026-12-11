@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.combine
 class ProfileRepository(
     private val libraryDao: LibraryDao,
     private val subscriptionDao: SubscriptionDao,
+    private val premiumUntilMs: Flow<Long>,
 ) {
-    val stats: Flow<ProfileStats> = combine(
+    private val baseStats: Flow<ProfileStats> = combine(
         libraryDao.observeCompletedEpisodes(),
         libraryDao.observeWatchedTitles(),
         libraryDao.observeWatchedMs(),
@@ -25,5 +26,10 @@ class ProfileRepository(
             watchlistCount = watchlistCount,
             subscriptionCount = subscriptions.size,
         )
+    }
+
+    /** Statistik; pengguna Premium mendapat bonus EXP +50%. */
+    val stats: Flow<ProfileStats> = combine(baseStats, premiumUntilMs) { base, until ->
+        if (until > System.currentTimeMillis()) base.copy(premiumBonus = true) else base
     }
 }

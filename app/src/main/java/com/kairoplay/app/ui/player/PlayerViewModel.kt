@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,9 +72,20 @@ class PlayerViewModel(
     val autoPlayNext: StateFlow<Boolean> = settings.autoPlayNext
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Batas tinggi video pilihan pengguna (piksel); 0 = otomatis. */
-    val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val isPremium: StateFlow<Boolean> = premium.isPremium
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /**
+     * Batas tinggi video (piksel); 0 = otomatis. Akun gratis dibatasi [FREE_MAX_HEIGHT] (720p),
+     * Premium boleh sampai 1080p atau lebih sesuai pilihannya.
+     */
+    val maxVideoHeight: StateFlow<Int> = combine(settings.maxVideoHeight, premium.isPremium) { chosen, isPrem ->
+        when {
+            isPrem -> chosen
+            chosen == 0 || chosen > FREE_MAX_HEIGHT -> FREE_MAX_HEIGHT
+            else -> chosen
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, FREE_MAX_HEIGHT)
 
     /** Saldo untuk gerbang key. */
     val walletState: StateFlow<WalletState> = wallet.state
@@ -223,6 +235,8 @@ class PlayerViewModel(
     }
 
     private companion object {
+        /** Batas kualitas akun gratis. */
+        const val FREE_MAX_HEIGHT = 720
         const val RESUME_THRESHOLD_MS = 5_000L
         const val RESUME_REWIND_MS = 2_000L
     }

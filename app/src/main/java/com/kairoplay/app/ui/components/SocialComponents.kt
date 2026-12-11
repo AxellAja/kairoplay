@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -174,6 +175,8 @@ fun FlatButton(
     }
 }
 
+private val PremiumRing = listOf(Color(0xFFFFE08A), Color(0xFFF59E0B), Color(0xFFFFF3C4), Color(0xFFD97706), Color(0xFFFFE08A))
+
 private val AvatarColors = listOf(
     Color(0xFF2F7BFF), Color(0xFF14B8A6), Color(0xFFF59E0B), Color(0xFFEF4444),
     Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFF22C55E), Color(0xFF0EA5E9),
@@ -186,6 +189,7 @@ fun UserAvatar(
     avatarUrl: String?,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
+    premium: Boolean = false,
 ) {
     val seed = if (name.isEmpty()) 0 else name.hashCode().let { if (it < 0) -(it + 1) else it }
     val color = AvatarColors[seed % AvatarColors.size]
@@ -194,7 +198,14 @@ fun UserAvatar(
             .size(size)
             .clip(CircleShape)
             .background(color)
-            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape),
+            .then(
+                // Premium: bingkai emas (terlihat oleh pengguna lain di komentar, chat, dan clan).
+                if (premium) {
+                    Modifier.border(2.dp, Brush.sweepGradient(PremiumRing), CircleShape)
+                } else {
+                    Modifier.border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (!avatarUrl.isNullOrBlank()) {
@@ -232,7 +243,7 @@ fun UserNameLine(profile: Profile?, modifier: Modifier = Modifier) {
         Text(
             text = profile?.username?.ifBlank { "Pengguna" } ?: "Pengguna",
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = KairoColors.TextPrimary,
+            color = if (profile?.premiumActive == true) Color(0xFFFFC857) else KairoColors.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),

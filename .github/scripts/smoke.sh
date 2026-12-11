@@ -95,6 +95,36 @@ for t in Jadwal History Subscribed Timeline Home; do
   echo "== tab $t"; summary; shot "tab-$t"
 done
 
+# Dompet: buka layar Dompet, ketuk kotak harian 5x untuk gacha, lihat hadiah.
+if tap_text "Klaim Kotak Harian"; then
+  sleep 4
+  echo "== dompet"; summary; shot wallet
+  for i in 1 2 3 4 5; do
+    tap_text "Buka kotak harian" || break
+    sleep 1
+  done
+  sleep 3
+  echo "== hadiah gacha"; summary; shot reward
+  tap_text "Mantap" || true
+  sleep 1
+  alive || { echo "PROSES MATI DI LAYAR DOMPET"; fail=1; }
+  adb shell input keyevent KEYCODE_BACK
+  sleep 3
+else
+  echo "tombol klaim tidak ditemukan"
+fi
+
+# Premium: buka dari strip di Beranda.
+if tap_text "bebas iklan, bingkai"; then
+  sleep 4
+  alive || { echo "PROSES MATI DI LAYAR PREMIUM"; fail=1; }
+  echo "== premium"; summary; shot premium
+  adb shell input keyevent KEYCODE_BACK
+  sleep 3
+else
+  echo "strip premium tidak ditemukan"
+fi
+
 # Buka Detail: ketuk poster/judul pertama yang bisa diklik di bawah area atas layar.
 dump_ui
 xy=$(python3 - <<'PY'

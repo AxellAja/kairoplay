@@ -17,6 +17,7 @@ import com.kairoplay.app.ui.home.HomeViewModel
 import com.kairoplay.app.ui.list.ListViewModel
 import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.player.PlayerViewModel
+import com.kairoplay.app.ui.premium.PremiumViewModel
 import com.kairoplay.app.ui.premium.SocialInfoViewModel
 import com.kairoplay.app.ui.profile.AccountViewModel
 import com.kairoplay.app.ui.profile.ProfileViewModel
@@ -92,6 +93,8 @@ object AppViewModelProvider {
                 handle = createSavedStateHandle(),
                 auth = container.authRepository,
                 social = container.socialRepository,
+                wallet = container.walletRepository,
+                premium = container.premiumRepository,
             )
         }
         initializer {
@@ -129,6 +132,10 @@ object AppViewModelProvider {
         initializer {
             val container = kairoApp().container
             SocialInfoViewModel(auth = container.authRepository, social = container.socialRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            PremiumViewModel(container.playBilling, container.premiumRepository)
         }
         initializer {
             val container = kairoApp().container
