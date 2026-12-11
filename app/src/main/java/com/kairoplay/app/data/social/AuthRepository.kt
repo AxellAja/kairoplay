@@ -96,6 +96,16 @@ class AuthRepository(
         Unit
     }
 
+    /**
+     * Menghapus akun beserta data milik akun (profil, komentar, pesan, keanggotaan clan) di server,
+     * lalu keluar. Data lokal di perangkat (riwayat, watchlist, dompet) tidak ikut terhapus.
+     */
+    suspend fun deleteAccount(): Result<Unit> = attempt {
+        client.rest("POST", "rpc/delete_my_account", body = "{}", requireAuth = true)
+        client.saveSession(null)
+        _profile.value = null
+    }
+
     suspend fun signOut() {
         client.saveSession(null)
         _profile.value = null

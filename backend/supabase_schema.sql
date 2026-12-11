@@ -339,3 +339,25 @@ insert into public.app_config (key, value) values
   ('premium_text',        'Dukung KairoPlay dan dapatkan lencana Premium di profil, komentar, dan chat.'),
   ('premium_contact_url', '')
 on conflict (key) do nothing;
+
+-- ---------- Hapus akun (syarat Google Play: akun harus bisa dihapus dari dalam aplikasi) ----------
+-- Menghapus pengguna dari auth.users; profil, komentar, pesan, keanggotaan clan, dan laporan
+-- ikut terhapus lewat "on delete cascade". Hanya bisa menghapus akun milik pemanggil sendiri.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Masuk dulu untuk menghapus akun.';
+  end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

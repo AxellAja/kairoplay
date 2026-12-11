@@ -24,6 +24,8 @@ data class AccountUiState(
     val renaming: Boolean = false,
     val renameError: String? = null,
     val renamed: Boolean = false,
+    val deleting: Boolean = false,
+    val deleteError: String? = null,
 )
 
 /** Bagian akun pada layar Profil: data akun server, ganti nama, dan keluar. */
@@ -73,6 +75,25 @@ class AccountViewModel(
     }
 
     fun consumeRenamed() = _state.update { it.copy(renamed = false, renameError = null) }
+
+    /** Menghapus akun di server (wajib tersedia di aplikasi untuk Google Play). */
+    fun deleteAccount(onDone: () -> Unit) {
+        if (_state.value.deleting) return
+        _state.update { it.copy(deleting = true, deleteError = null) }
+        viewModelScope.launch {
+            auth.deleteAccount().fold(
+                onSuccess = {
+                    _state.update { it.copy(deleting = false) }
+                    onDone()
+                },
+                onFailure = { e -> _state.update { it.copy(deleting = false, deleteError = e.message ?: "Gagal menghapus akun.") } },
+            )
+        }
+    }
+
+    fun clearDeleteError() {
+        _state.update { it.copy(deleteError = null) }
+    }
 
     fun signOut() {
         viewModelScope.launch { auth.signOut() }

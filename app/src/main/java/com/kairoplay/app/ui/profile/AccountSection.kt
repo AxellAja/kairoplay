@@ -51,6 +51,7 @@ fun AccountSection(
 ) {
     var showRename by remember { mutableStateOf(false) }
     var showLogout by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.renamed) {
         if (state.renamed) {
@@ -129,6 +130,13 @@ fun AccountSection(
                     icon = KairoIcons.Logout,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                FlatButton(
+                    text = "Hapus Akun",
+                    onClick = { showDelete = true },
+                    primary = false,
+                    icon = KairoIcons.Delete,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -163,6 +171,39 @@ fun AccountSection(
                 TextButton(onClick = { showRename = false }, enabled = !state.renaming) {
                     Text("Batal", color = KairoColors.TextSecondary)
                 }
+            },
+        )
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { if (!state.deleting) { showDelete = false; viewModel.clearDeleteError() } },
+            containerColor = KairoColors.Surface,
+            title = { Text("Hapus akun?", color = KairoColors.TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Akun, komentar, pesan, dan keanggotaan clan kamu akan dihapus permanen dari server dan tidak " +
+                            "bisa dikembalikan. Riwayat tontonan, watchlist, dan saldo di perangkat ini tidak ikut terhapus.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KairoColors.TextSecondary,
+                    )
+                    state.deleteError?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = KairoColors.Danger)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.deleteAccount { showDelete = false } },
+                    enabled = !state.deleting,
+                ) { Text(if (state.deleting) "Menghapus…" else "Hapus permanen", color = KairoColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDelete = false; viewModel.clearDeleteError() },
+                    enabled = !state.deleting,
+                ) { Text("Batal", color = KairoColors.TextSecondary) }
             },
         )
     }

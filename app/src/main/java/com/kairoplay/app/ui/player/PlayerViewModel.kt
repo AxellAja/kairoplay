@@ -234,7 +234,7 @@ class PlayerViewModel(
         }
     }
 
-    private companion object {
+    companion object {
         /** Batas kualitas akun gratis. */
         const val FREE_MAX_HEIGHT = 720
         const val RESUME_THRESHOLD_MS = 5_000L
