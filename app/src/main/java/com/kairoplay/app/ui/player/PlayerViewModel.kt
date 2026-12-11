@@ -1,13 +1,19 @@
 package com.kairoplay.app.ui.player
 
+import android.app.Activity
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kairoplay.app.ads.RewardedAdManager
 import com.kairoplay.app.data.local.SettingsStore
 import com.kairoplay.app.data.repository.LibraryRepository
 import com.kairoplay.app.data.stream.ResolvedStream
 import com.kairoplay.app.data.stream.StreamProvider
 import com.kairoplay.app.data.stream.StreamResult
+import com.kairoplay.app.data.wallet.PremiumRepository
+import com.kairoplay.app.data.wallet.UnlockResult
+import com.kairoplay.app.data.wallet.WalletRepository
+import com.kairoplay.app.data.wallet.WalletState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +36,9 @@ sealed interface PlayerUiState {
     ) : PlayerUiState
 
     data class Error(val message: String) : PlayerUiState
+
+    /** Episode belum dibuka: butuh 1 key (atau Premium). */
+    data class Locked(val episode: Int) : PlayerUiState
 }
 
 class PlayerViewModel(
@@ -37,6 +46,9 @@ class PlayerViewModel(
     private val streamProvider: StreamProvider,
     private val library: LibraryRepository,
     private val settings: SettingsStore,
+    private val wallet: WalletRepository,
+    private val premium: PremiumRepository,
+    private val ads: RewardedAdManager,
 ) : ViewModel() {
 
     val malId: Int = handle.get<Int>("malId") ?: 0
@@ -63,6 +75,19 @@ class PlayerViewModel(
     val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
+    /** Saldo untuk gerbang key. */
+    val walletState: StateFlow<WalletState> = wallet.state
+        .stateIn(viewModelScope, SharingStarted.Eagerly, WalletState())
+
+    val adReady: StateFlow<Boolean> = ads.ready
+
+    private val _gateMessage = MutableStateFlow<String?>(null)
+    val gateMessage: StateFlow<String?> = _gateMessage.asStateFlow()
+
+    fun clearGateMessage() {
+        _gateMessage.value = null
+    }
+
     private var loadJob: Job? = null
     private var loadCounter = 0
 
@@ -74,8 +99,16 @@ class PlayerViewModel(
     fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.value = PlayerUiState.Loading
             val episodeNumber = _episode.value
+
+            // Gerbang key: Premium atau episode yang sudah dibuka boleh langsung diputar.
+            if (!premium.isPremiumNow() && !wallet.isUnlocked(malId, episodeNumber)) {
+                _state.value = PlayerUiState.Locked(episodeNumber)
+                ads.prepare()
+                return@launch
+            }
+
+            _state.value = PlayerUiState.Loading
             val manual = manualUrl
 
             val result = if (manual != null) {
@@ -105,6 +138,43 @@ class PlayerViewModel(
     }
 
     fun retry() = load()
+
+    /** Membuka episode ini dengan 1 key yang sudah dimiliki. */
+    fun unlockWithKey() {
+        viewModelScope.launch { unlockCurrent() }
+    }
+
+    /** Menukar 75 diamond menjadi 1 key lalu langsung membuka episode. */
+    fun buyKeyAndUnlock() {
+        viewModelScope.launch {
+            if (!wallet.buyKeys(1)) {
+                _gateMessage.value = "Diamond tidak cukup."
+                return@launch
+            }
+            unlockCurrent()
+        }
+    }
+
+    /** Menonton iklan reward: +1 key lalu episode langsung terbuka. */
+    fun watchAdAndUnlock(activity: Activity) {
+        ads.show(
+            activity = activity,
+            onRewarded = {
+                viewModelScope.launch {
+                    wallet.addKeys(1)
+                    unlockCurrent()
+                }
+            },
+            onFailure = { message -> _gateMessage.value = message },
+        )
+    }
+
+    private suspend fun unlockCurrent() {
+        when (wallet.unlockWithKey(malId, _episode.value)) {
+            UnlockResult.UNLOCKED, UnlockResult.ALREADY_UNLOCKED -> load()
+            UnlockResult.NOT_ENOUGH_KEYS -> _gateMessage.value = "Key tidak cukup."
+        }
+    }
 
     fun validateManualUrl(raw: String): String? = when (val result = streamProvider.resolveManualUrl(raw)) {
         is StreamResult.Success -> null

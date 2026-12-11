@@ -60,6 +60,7 @@ import com.kairoplay.app.ui.subscribed.SubscribedContent
 import com.kairoplay.app.ui.subscribed.SubscribedViewModel
 import com.kairoplay.app.ui.timeline.TimelineContent
 import com.kairoplay.app.ui.timeline.TimelineViewModel
+import com.kairoplay.app.ui.wallet.WalletViewModel
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 import com.kairoplay.app.ui.theme.LocalAnimationsEnabled
@@ -82,6 +83,7 @@ fun MainScreen(
     onOpenClan: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenPremium: () -> Unit,
+    onOpenWallet: () -> Unit,
 ) {
     val catalogVm: CatalogViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val homeVm: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
@@ -90,6 +92,8 @@ fun MainScreen(
     val subscribedVm: SubscribedViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val timelineVm: TimelineViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val socialVm: SocialInfoViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val walletVm: WalletViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val walletUi by walletVm.ui.collectAsStateWithLifecycle()
     val timelineState by timelineVm.state.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
@@ -158,6 +162,8 @@ fun MainScreen(
                             onOpenList = onOpenList,
                             social = socialVm,
                             onOpenPremium = onOpenPremium,
+                            wallet = walletUi,
+                            onOpenWallet = onOpenWallet,
                             onOpenChat = onOpenChat,
                             onOpenClan = onOpenClan,
                         )

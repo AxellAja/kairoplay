@@ -24,6 +24,7 @@ import com.kairoplay.app.ui.schedule.ScheduleViewModel
 import com.kairoplay.app.ui.settings.SettingsViewModel
 import com.kairoplay.app.ui.subscribed.SubscribedViewModel
 import com.kairoplay.app.ui.timeline.TimelineViewModel
+import com.kairoplay.app.ui.wallet.WalletViewModel
 
 /** Satu factory untuk semua ViewModel; dependensi diambil dari AppContainer milik Application. */
 object AppViewModelProvider {
@@ -131,11 +132,19 @@ object AppViewModelProvider {
         }
         initializer {
             val container = kairoApp().container
+            WalletViewModel(container.walletRepository, container.premiumRepository, container.rewardedAds)
+        }
+
+        initializer {
+            val container = kairoApp().container
             PlayerViewModel(
                 handle = createSavedStateHandle(),
                 streamProvider = container.streamProvider,
                 library = container.libraryRepository,
                 settings = container.settings,
+                wallet = container.walletRepository,
+                premium = container.premiumRepository,
+                ads = container.rewardedAds,
             )
         }
     }

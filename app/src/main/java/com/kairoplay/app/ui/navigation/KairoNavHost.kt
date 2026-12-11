@@ -39,6 +39,7 @@ import com.kairoplay.app.ui.settings.SettingsScreen
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.LocalAnimationsEnabled
 import com.kairoplay.app.ui.theme.orNone
+import com.kairoplay.app.ui.wallet.WalletScreen
 
 /**
  * Rute aplikasi. Argumen dibaca ViewModel lewat SavedStateHandle dengan nama yang sama
@@ -52,6 +53,7 @@ object Routes {
     const val CLANS = "clans"
     const val PREMIUM = "premium"
     const val DONATE = "donate"
+    const val WALLET = "wallet"
 
     const val CHAT_PATTERN = "chat/{room}"
     fun chatGlobal(): String = "chat/global"
@@ -158,6 +160,9 @@ fun KairoNavHost(
                     onOpenPremium = {
                         navController.navigate(Routes.PREMIUM) { launchSingleTop = true }
                     },
+                    onOpenWallet = {
+                        navController.navigate(Routes.WALLET) { launchSingleTop = true }
+                    },
                 )
             }
 
@@ -199,6 +204,7 @@ fun KairoNavHost(
                     onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } },
                     onOpenDonate = { navController.navigate(Routes.DONATE) { launchSingleTop = true } },
                     onOpenClan = { navController.navigate(Routes.CLANS) { launchSingleTop = true } },
+                    onOpenWallet = { navController.navigate(Routes.WALLET) { launchSingleTop = true } },
                 )
             }
 
@@ -245,6 +251,13 @@ fun KairoNavHost(
                 PremiumScreen(
                     onBack = { navController.popBackStack() },
                     onLogin = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
+                )
+            }
+
+            composable(Routes.WALLET) {
+                WalletScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } },
                 )
             }
 
@@ -296,6 +309,8 @@ fun KairoNavHost(
                     onOpenSettings = {
                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                     },
+                    onOpenWallet = { navController.navigate(Routes.WALLET) { launchSingleTop = true } },
+                    onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } },
                 )
             }
         }

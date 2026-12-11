@@ -77,6 +77,7 @@ import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.GlassButton
 import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.theme.KairoColors
+import com.kairoplay.app.ui.wallet.KeyGateDialog
 import com.kairoplay.app.ui.theme.KairoIcons
 import kotlinx.coroutines.delay
 
@@ -98,9 +99,14 @@ private enum class SeekHint(val label: String) {
 fun PlayerScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenWallet: () -> Unit,
+    onOpenPremium: () -> Unit,
     viewModel: PlayerViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val walletState by viewModel.walletState.collectAsStateWithLifecycle()
+    val adReady by viewModel.adReady.collectAsStateWithLifecycle()
+    val gateMessage by viewModel.gateMessage.collectAsStateWithLifecycle()
     val episode by viewModel.episode.collectAsStateWithLifecycle()
     val savedSpeed by viewModel.playbackSpeed.collectAsStateWithLifecycle()
     val autoPlayNext by viewModel.autoPlayNext.collectAsStateWithLifecycle()
@@ -267,6 +273,31 @@ fun PlayerScreen(
         onEnterPip = { PipState.enter(activity) },
     )
 
+    (uiState as? PlayerUiState.Locked)?.let { locked ->
+        KeyGateDialog(
+            episode = locked.episode,
+            animeTitle = viewModel.title,
+            wallet = walletState,
+            adReady = adReady,
+            message = gateMessage,
+            onUseKey = {
+                viewModel.clearGateMessage()
+                viewModel.unlockWithKey()
+            },
+            onBuyKey = {
+                viewModel.clearGateMessage()
+                viewModel.buyKeyAndUnlock()
+            },
+            onWatchAd = {
+                viewModel.clearGateMessage()
+                activity?.let { viewModel.watchAdAndUnlock(it) }
+            },
+            onOpenWallet = onOpenWallet,
+            onOpenPremium = onOpenPremium,
+            onClose = onBack,
+        )
+    }
+
     val ready = uiState as? PlayerUiState.Ready
     val resolveError = (uiState as? PlayerUiState.Error)?.message
     val errorMessage = resolveError ?: snapshot.error?.toUserMessage()
@@ -428,7 +459,7 @@ fun PlayerScreen(
                 }
 
                 PlayerControlsOverlay(
-                    visible = controlsVisible && errorMessage == null && !inPip,
+                    visible = controlsVisible && errorMessage == null && !inPip && uiState !is PlayerUiState.Locked,
                     state = overlayState,
                     actions = actions,
                 )
@@ -655,7 +686,7 @@ private fun PlayerSystemEffects(fullscreen: Boolean) {
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null

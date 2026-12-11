@@ -64,7 +64,14 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material.icons.rounded.PlayCircleFilled
+import androidx.compose.material.icons.rounded.Redeem
+import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
 
 /**
  * Semua ikon aplikasi dikumpulkan di satu tempat (material-icons-extended, varian Rounded)
@@ -140,4 +147,26 @@ object KairoIcons {
     val Edit: ImageVector = Icons.Rounded.Edit
     val Donate: ImageVector = Icons.Rounded.VolunteerActivism
     val EyeOff: ImageVector = Icons.Rounded.VisibilityOff
+
+    val Key: ImageVector = Icons.Rounded.VpnKey
+    val Gift: ImageVector = Icons.Rounded.Redeem
+    val PlayCircle: ImageVector = Icons.Rounded.PlayCircleFilled
+
+    /** Permata (diamond) digambar sendiri agar tidak bergantung pada ketersediaan ikon di pustaka. */
+    val Diamond: ImageVector = ImageVector.Builder(
+        name = "KairoDiamond",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(6.2f, 3f)
+            lineTo(17.8f, 3f)
+            lineTo(22f, 9f)
+            lineTo(12f, 21.5f)
+            lineTo(2f, 9f)
+            close()
+        }
+    }.build()
 }

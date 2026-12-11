@@ -17,6 +17,11 @@
         android:theme="@style/Theme.KairoPlay"
         android:usesCleartextTraffic="true">
 
+        <!-- ID aplikasi AdMob (bawaan: ID tes Google). Diisi dari build.gradle.kts lewat manifestPlaceholders. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <!--
             Layar utama dikunci portrait untuk browsing/detail.
             Layar pemutar mengganti orientasi lewat kode (landscape fullscreen),

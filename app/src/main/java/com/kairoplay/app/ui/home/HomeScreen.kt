@@ -82,6 +82,10 @@ import com.kairoplay.app.ui.main.ProgressTrack
 import com.kairoplay.app.ui.main.TypeFilter
 import com.kairoplay.app.ui.premium.SocialInfoViewModel
 import com.kairoplay.app.ui.theme.KairoColors
+import com.kairoplay.app.ui.wallet.CurrencyChip
+import com.kairoplay.app.ui.wallet.DiamondColor
+import com.kairoplay.app.ui.wallet.KeyColor
+import com.kairoplay.app.ui.wallet.WalletUiState
 import com.kairoplay.app.ui.theme.KairoIcons
 import com.kairoplay.app.util.formatThousands
 import kotlinx.coroutines.delay
@@ -116,6 +120,8 @@ fun HomeContent(
     onOpenList: (kind: ListKind, genre: String) -> Unit,
     social: SocialInfoViewModel,
     onOpenPremium: () -> Unit,
+    wallet: WalletUiState,
+    onOpenWallet: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenClan: () -> Unit,
 ) {
@@ -290,6 +296,11 @@ fun HomeContent(
                 price = socialState.info.premiumPrice,
                 onClick = onOpenPremium,
             )
+        }
+
+        // ---------- Dompet: diamond, key, kotak harian ----------
+        item(key = "wallet-strip") {
+            WalletStrip(wallet = wallet, onClick = onOpenWallet)
         }
 
         // ---------- Terakhir Ditonton ----------
@@ -536,6 +547,42 @@ private fun ProfileCard(
 // ---------------------------------------------------------------------------------------------
 // Strip Premium & chat Global
 // ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun WalletStrip(wallet: WalletUiState, onClick: () -> Unit) {
+    FlatCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 10.dp),
+        shape = RoundedCornerShape(20.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CurrencyChip(icon = KairoIcons.Diamond, tint = DiamondColor, value = wallet.wallet.diamonds)
+            CurrencyChip(icon = KairoIcons.Key, tint = KeyColor, value = wallet.wallet.keys)
+            Spacer(Modifier.weight(1f))
+            Box(contentAlignment = Alignment.TopEnd) {
+                StatusPill(
+                    text = if (wallet.canClaim) "Klaim Kotak Harian" else "Dompet",
+                    background = if (wallet.canClaim) KairoColors.Blue else KairoColors.SurfaceHigh,
+                )
+                if (wallet.canClaim) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(KairoColors.Danger),
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun PremiumStrip(active: Boolean, price: String, onClick: () -> Unit) {

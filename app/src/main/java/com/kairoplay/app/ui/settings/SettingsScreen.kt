@@ -59,6 +59,7 @@ fun SettingsScreen(
     onOpenPremium: () -> Unit,
     onOpenDonate: () -> Unit,
     onOpenClan: () -> Unit,
+    onOpenWallet: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val template by viewModel.streamTemplate.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ fun SettingsScreen(
                 SourceCard(template = template, onSave = viewModel::saveTemplate)
 
                 SettingsCard(title = "Komunitas") {
+                    LinkRow("Dompet: Diamond, Key, Kotak Harian", onOpenWallet)
                     LinkRow("Premium", onOpenPremium)
                     LinkRow("Donasi", onOpenDonate)
                     LinkRow("Clan", onOpenClan)

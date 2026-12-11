@@ -20,6 +20,18 @@ android {
         // Server akun bawaan (kunci anon Supabase memang publik). Bisa juga diisi dari dalam aplikasi: Pengaturan.
         buildConfigField("String", "SUPABASE_URL", "\"${(project.findProperty("supabase.url") as String?).orEmpty()}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${(project.findProperty("supabase.key") as String?).orEmpty()}\"")
+
+        // Iklan reward (AdMob). Bawaan = ID TES milik Google (aman dipakai, tidak menghasilkan uang).
+        // Sebelum rilis ke Play Store, isi ID asli lewat gradle.properties (admob.appId, admob.rewardedId)
+        // atau variabel lingkungan ADMOB_APP_ID / ADMOB_REWARDED_ID.
+        val admobAppId = (project.findProperty("admob.appId") as String?)
+            ?: System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
+            ?: "ca-app-pub-3940256099942544~3347511713"
+        val admobRewardedId = (project.findProperty("admob.rewardedId") as String?)
+            ?: System.getenv("ADMOB_REWARDED_ID")?.takeIf { it.isNotBlank() }
+            ?: "ca-app-pub-3940256099942544/5224354917"
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
     }
 
     // Kunci TETAP (app/debug.keystore, RSA 2048 + SHA256withRSA seperti kunci debug bawaan Android) agar
@@ -146,4 +158,7 @@ dependencies {
 
     // ---------- Efek kaca: blur latar belakang (backdrop blur) ----------
     implementation("dev.chrisbanes.haze:haze:1.1.1")
+
+    // ---------- Iklan reward (nonton iklan -> dapat key) ----------
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
 }
