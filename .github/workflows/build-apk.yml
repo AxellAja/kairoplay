@@ -1,6 +1,9 @@
 name: Build APK
 
 # Berjalan otomatis setiap ada push ke branch main, atau manual dari tab Actions > Run workflow.
+# Secret opsional (Settings > Secrets and variables > Actions) agar APK ini langsung punya server akun:
+#   SUPABASE_URL, SUPABASE_ANON_KEY  (kunci "publishable", BUKAN kunci "secret"/service_role)
+# Tanpa secret ini, APK tetap jalan; pengguna bisa isi sendiri lewat Pengaturan > Server akun (Supabase).
 on:
   push:
     branches: [main]
@@ -28,9 +31,14 @@ jobs:
 
       # APK rilis: dikecilkan R8 dan ditandatangani dengan kunci tetap (app/debug.keystore).
       - name: Build APK rilis
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease --stacktrace \
+            ${SUPABASE_URL:+-Psupabase.url="$SUPABASE_URL"} \
+            ${SUPABASE_ANON_KEY:+-Psupabase.key="$SUPABASE_ANON_KEY"}
 
       - name: Salin APK
         run: |
