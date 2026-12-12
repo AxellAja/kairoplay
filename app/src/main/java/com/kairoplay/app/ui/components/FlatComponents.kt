@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.ui.theme.kairoGlow
 
 /** Kartu datar gelap bergaris tipis (gaya aplikasi referensi), tanpa blur. */
 @Composable
@@ -109,6 +110,12 @@ fun FlatChip(
     )
     Box(
         modifier = modifier
+            .kairoGlow(
+                color = if (selected) KairoColors.IceCyan else Color.White,
+                shape = CircleShape,
+                alpha = if (selected) 0.3f else 0.08f,
+                spread = if (selected) 6.dp else 3.dp,
+            )
             .clip(CircleShape)
             .background(bg)
             .kairoClickable(onClick = onClick)

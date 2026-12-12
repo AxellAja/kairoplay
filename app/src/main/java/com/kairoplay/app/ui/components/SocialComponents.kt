@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.kairoplay.app.data.social.Profile
 import com.kairoplay.app.ui.theme.KairoColors
+import com.kairoplay.app.ui.theme.kairoGlow
 import kotlinx.coroutines.delay
 
 /** Kolom input datar (satu atau banyak baris), dipakai untuk form akun, komentar, dan chat. */
@@ -154,6 +155,12 @@ fun FlatButton(
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .kairoGlow(
+                color = if (danger) KairoColors.Danger else if (primary) KairoColors.IceCyan else Color.White,
+                shape = CircleShape,
+                alpha = if (primary && !danger) 0.32f else 0.14f,
+                spread = if (primary && !danger) 9.dp else 5.dp,
+            )
             .clip(CircleShape)
             .background(if (enabled) bg else bg.copy(alpha = 0.4f))
             .then(if (enabled) Modifier.kairoClickable(onClick = onClick) else Modifier)

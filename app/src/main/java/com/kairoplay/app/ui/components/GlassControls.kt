@@ -49,8 +49,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.ui.theme.kairoGlow
 
-/** Tombol ikon bulat bergaya kaca. [active] = menyala dengan aksen ice cyan. */
+/** Tombol ikon bulat bergaya kaca. [active] = menyala dengan aksen ice cyan + glow tipis. */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
@@ -63,7 +64,14 @@ fun GlassIconButton(
     iconTint: Color? = null,
 ) {
     GlassSurface(
-        modifier = modifier.size(size),
+        modifier = modifier
+            .size(size)
+            .kairoGlow(
+                color = KairoColors.IceCyan,
+                shape = CircleShape,
+                alpha = if (active) 0.4f else 0.16f,
+                spread = if (active) 9.dp else 5.dp,
+            ),
         shape = CircleShape,
         blur = blur,
         tint = if (active) KairoColors.IceCyan else Color.White,
@@ -97,7 +105,13 @@ fun GlassButton(
     GlassSurface(
         modifier = modifier
             .height(height)
-            .alpha(if (enabled) 1f else 0.45f),
+            .alpha(if (enabled) 1f else 0.45f)
+            .kairoGlow(
+                color = KairoColors.IceCyan,
+                shape = CircleShape,
+                alpha = if (primary) 0.4f else 0.14f,
+                spread = if (primary) 10.dp else 6.dp,
+            ),
         shape = CircleShape,
         tint = Color.White,
         tintAlpha = 0.09f,
@@ -150,7 +164,14 @@ fun GlassChip(
         label = "chipText",
     )
     GlassSurface(
-        modifier = modifier.height(36.dp),
+        modifier = modifier
+            .height(36.dp)
+            .kairoGlow(
+                color = KairoColors.IceCyan,
+                shape = CircleShape,
+                alpha = if (selected) 0.35f else 0.1f,
+                spread = if (selected) 7.dp else 4.dp,
+            ),
         shape = CircleShape,
         tint = if (selected) KairoColors.IceCyan else Color.White,
         tintAlpha = if (selected) 0.28f else 0.07f,
