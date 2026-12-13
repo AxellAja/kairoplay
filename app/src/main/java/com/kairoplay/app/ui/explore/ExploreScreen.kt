@@ -50,7 +50,6 @@ import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.data.model.Genres
 import com.kairoplay.app.data.social.Profile
 import com.kairoplay.app.ui.components.AnimeCard
-import com.kairoplay.app.ui.components.AnimeGrid
 import com.kairoplay.app.ui.components.FlatCard
 import com.kairoplay.app.ui.components.GlassChip
 import com.kairoplay.app.ui.components.GlassSurface
@@ -59,6 +58,7 @@ import com.kairoplay.app.ui.components.PosterImage
 import com.kairoplay.app.ui.components.ShimmerBox
 import com.kairoplay.app.ui.components.UserAvatar
 import com.kairoplay.app.ui.list.ListKind
+import com.kairoplay.app.ui.main.AnimeGrid
 import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.main.PagedState
 import com.kairoplay.app.ui.theme.KairoColors
