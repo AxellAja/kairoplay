@@ -9,16 +9,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -42,9 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kairoplay.app.data.model.EpisodeLogItem
 import com.kairoplay.app.data.model.HistoryItem
+import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.FlatCard
+import com.kairoplay.app.ui.components.GlassIconButton
 import com.kairoplay.app.ui.components.GlassTag
 import com.kairoplay.app.ui.components.GroupLabel
 import com.kairoplay.app.ui.components.PosterImage
@@ -58,6 +66,41 @@ import com.kairoplay.app.util.epochMsToDate
 import com.kairoplay.app.util.epochMsToDayMonth
 import com.kairoplay.app.util.formatTime
 import com.kairoplay.app.util.groupLabel
+
+/**
+ * Riwayat sebagai layar tersendiri (dibuka dari tautan "Lihat History" di Home atau dari Profil),
+ * membungkus [HistoryContent] dengan tombol kembali kaca mengambang di pojok kiri atas.
+ */
+@Composable
+fun HistoryScreen(
+    onBack: () -> Unit,
+    onOpenAnime: (Int) -> Unit,
+    onPlayEpisode: (malId: Int, title: String, episode: Int, total: Int) -> Unit,
+) {
+    val viewModel: HistoryViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val listState = rememberLazyListState()
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        HistoryContent(
+            viewModel = viewModel,
+            listState = listState,
+            contentPadding = PaddingValues(top = statusTop + 44.dp, bottom = 24.dp),
+            onOpenAnime = onOpenAnime,
+            onPlayEpisode = onPlayEpisode,
+        )
+        GlassIconButton(
+            icon = KairoIcons.Back,
+            contentDescription = "Kembali",
+            onClick = onBack,
+            size = 38.dp,
+            modifier = Modifier
+                .statusBarsPadding()
+                .align(Alignment.TopStart)
+                .padding(start = 16.dp, top = 3.dp),
+        )
+    }
+}
 
 private const val SINGLE = 0
 private const val MULTI = 1

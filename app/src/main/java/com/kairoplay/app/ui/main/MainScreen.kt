@@ -48,8 +48,8 @@ import com.kairoplay.app.ui.AppViewModelProvider
 import com.kairoplay.app.ui.components.AuroraBackground
 import com.kairoplay.app.ui.components.LocalHazeState
 import com.kairoplay.app.ui.components.RoundFab
-import com.kairoplay.app.ui.history.HistoryContent
-import com.kairoplay.app.ui.history.HistoryViewModel
+import com.kairoplay.app.ui.explore.ExploreContent
+import com.kairoplay.app.ui.explore.ExploreViewModel
 import com.kairoplay.app.ui.home.HomeContent
 import com.kairoplay.app.ui.home.HomeViewModel
 import com.kairoplay.app.ui.list.ListKind
@@ -68,7 +68,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 
 /**
- * Layar utama dengan 5 tab: Home, Jadwal, History, Subscribed, Timeline (urutan seperti aplikasi referensi).
+ * Layar utama dengan 5 tab: Home, Jadwal, Jelajahi, Subscribed, Profil (urutan seperti aplikasi referensi).
  * Latar aurora + konten tab adalah SUMBER blur (Modifier.haze); bottom bar kaca melayang di atasnya
  * dan mengaburkan apa pun yang ter-scroll di bawahnya.
  */
@@ -84,11 +84,12 @@ fun MainScreen(
     onOpenChat: () -> Unit,
     onOpenPremium: () -> Unit,
     onOpenWallet: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     val catalogVm: CatalogViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val homeVm: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val scheduleVm: ScheduleViewModel = viewModel(factory = AppViewModelProvider.Factory)
-    val historyVm: HistoryViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val exploreVm: ExploreViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val subscribedVm: SubscribedViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val timelineVm: TimelineViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val socialVm: SocialInfoViewModel = viewModel(factory = AppViewModelProvider.Factory)
@@ -107,7 +108,7 @@ fun MainScreen(
     // Setiap tab punya state daftar sendiri (tidak boleh dibagi saat transisi antar-tab).
     val homeList = rememberLazyListState()
     val scheduleList = rememberLazyListState()
-    val historyList = rememberLazyListState()
+    val exploreList = rememberLazyListState()
     val subscribedList = rememberLazyListState()
     val timelineList = rememberLazyListState()
 
@@ -155,7 +156,7 @@ fun MainScreen(
                             displayName = DEFAULT_DISPLAY_NAME,
                             onOpenAnime = onOpenAnime,
                             onResume = resumeEpisode,
-                            onOpenHistory = { tab = MainTab.HISTORY },
+                            onOpenHistory = onOpenHistory,
                             onOpenSchedule = { tab = MainTab.SCHEDULE },
                             onOpenSubscribed = { tab = MainTab.SUBSCRIBED },
                             onOpenProfile = onOpenProfile,
@@ -175,12 +176,13 @@ fun MainScreen(
                             onOpenAnime = onOpenAnime,
                         )
 
-                        MainTab.HISTORY -> HistoryContent(
-                            viewModel = historyVm,
-                            listState = historyList,
+                        MainTab.EXPLORE -> ExploreContent(
+                            viewModel = exploreVm,
+                            catalog = catalogVm,
+                            listState = exploreList,
                             contentPadding = contentPadding,
                             onOpenAnime = onOpenAnime,
-                            onPlayEpisode = onPlayEpisode,
+                            onOpenList = onOpenList,
                         )
 
                         MainTab.SUBSCRIBED -> SubscribedContent(

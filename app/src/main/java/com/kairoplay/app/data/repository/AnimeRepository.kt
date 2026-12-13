@@ -85,6 +85,39 @@ class AnimeRepository(
         fallback = null,
     )
 
+    /** "Segera Tayang": anime yang belum tayang, paling populer dulu (untuk Jelajahi). */
+    suspend fun upcoming(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "POPULARITY_DESC", status = "NOT_YET_RELEASED") },
+        fallback = { jikan.topAnime(page = page, limit = perPage, filter = "upcoming").toPaged() },
+    )
+
+    /** "Rating Tertinggi": diurutkan dari skor rata-rata tertinggi (untuk Jelajahi). */
+    suspend fun topRated(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "SCORE_DESC", popularityMin = COMPLETED_MIN_POPULARITY) },
+        fallback = { jikan.topAnime(page = page, limit = perPage).toPaged() },
+    )
+
+    /** "Jelajah per Tahun": anime yang rilis pada tahun tertentu, paling populer dulu. Hanya dari AniList. */
+    suspend fun byYear(year: Int, page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "POPULARITY_DESC", seasonYear = year) },
+        fallback = null,
+    )
+
+    /**
+     * Anime/donghua berdasarkan negara asal (mis. "CN" = donghua Tiongkok, "JP" = anime Jepang).
+     * Hanya tersedia dari AniList (Jikan/MAL tidak punya filter negara asal).
+     */
+    suspend fun byCountry(countryCode: String, page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "POPULARITY_DESC", countryOfOrigin = countryCode) },
+        fallback = null,
+    )
+
+    /** Urut abjad judul (tab "A-Z" di Jelajahi). Hanya dari AniList. */
+    suspend fun alphabetical(page: Int, perPage: Int = PAGE): Result<PagedResult<Anime>> = sourced(
+        primary = { aniList.media(page, perPage, sort = "TITLE_ROMAJI") },
+        fallback = null,
+    )
+
     /** Jadwal tayang pada satu tanggal (waktu setempat), urut jam tayang. */
     suspend fun schedule(date: LocalDate, page: Int): Result<PagedResult<Anime>> = sourced(
         primary = {

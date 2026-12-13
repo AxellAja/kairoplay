@@ -35,7 +35,26 @@ data class Anime(
     val popularity: Int? = null,
     /** Tautan resmi untuk menonton di platform berlisensi (data AniList); kosong jika tidak ada. */
     val watchLinks: List<WatchLink> = emptyList(),
+    /** Tanggal rencana tayang perdana (untuk anime "Segera Tayang"); null jika tidak diketahui. */
+    val premiereYear: Int? = null,
+    val premiereMonth: Int? = null,
+    val premiereDay: Int? = null,
 ) {
+    /** Hari tersisa sampai tayang perdana (null jika tanggal belum lengkap atau sudah lewat). */
+    val daysUntilPremiere: Long?
+        get() {
+            val y = premiereYear ?: return null
+            val m = premiereMonth ?: return null
+            val d = premiereDay ?: return null
+            return try {
+                val target = java.time.LocalDate.of(y, m, d)
+                val diff = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), target)
+                diff.takeIf { it >= 0 }
+            } catch (e: Exception) {
+                null
+            }
+        }
+
     val isAiring: Boolean
         get() = status?.contains("Currently", ignoreCase = true) == true
 

@@ -4,12 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,11 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,22 +31,28 @@ import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.components.UserAvatar
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.ui.theme.kairoClickable
+import com.kairoplay.app.ui.theme.kairoGlow
 
-/** Tab utama aplikasi (urutan sama dengan aplikasi referensi). */
+/** Tab utama aplikasi: Home, Jadwal, Jelajahi, Subscribed, Profil (urutan sama dengan aplikasi referensi). */
 enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("Home", KairoIcons.Home),
     SCHEDULE("Jadwal", KairoIcons.Calendar),
-    HISTORY("History", KairoIcons.History),
+    EXPLORE("Jelajahi", KairoIcons.Explore),
     SUBSCRIBED("Subscribed", KairoIcons.Subscribed),
-    TIMELINE("Timeline", KairoIcons.Person),
+    TIMELINE("Profil", KairoIcons.Person),
 }
 
-/** Tinggi bar navigasi bawah (tanpa inset sistem). */
-val BottomBarHeight = 72.dp
+/** Tinggi total area bar navigasi bawah (badan pil + jarak mengambang ke inset sistem). */
+val BottomBarHeight = 76.dp
+private val BarBodyHeight = 64.dp
+private val BarFloatGap = BottomBarHeight - BarBodyHeight
+private val PillShape = RoundedCornerShape(32.dp)
 
 /**
- * Bottom navigation selebar layar: latar kaca gelap dengan backdrop blur. Tab terpilih ditandai
- * pil abu-abu terang berisi ikon, label tampil di bawah ikon; tab lain hanya ikon.
+ * Bottom navigation ala "Liquid Glass" premium: pil kaca melayang (margin di semua sisi, bukan
+ * menempel rata ke tepi layar), isi HANYA ikon tanpa label, tab terpilih ditandai lingkaran
+ * highlight lembut + glow tipis di belakang ikonnya.
  */
 @Composable
 fun GlassBottomBar(
@@ -64,20 +63,23 @@ fun GlassBottomBar(
     avatarUrl: String? = null,
 ) {
     GlassSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 26.dp)
+            .navigationBarsPadding()
+            .padding(bottom = BarFloatGap)
+            .kairoGlow(color = KairoColors.IceCyan, shape = PillShape, alpha = 0.22f, spread = 9.dp, layers = 3),
+        shape = PillShape,
         blur = true,
-        tint = Color.White,
-        tintAlpha = 0.05f,
-        borderAlpha = 0.35f,
-        shadowElevation = 16.dp,
+        tintAlpha = 0.09f,
+        borderAlpha = 0.4f,
+        shadowElevation = 18.dp,
     ) {
         Row(
             modifier = Modifier
-                .navigationBarsPadding()
                 .fillMaxWidth()
-                .height(BottomBarHeight)
-                .padding(horizontal = 8.dp),
+                .height(BarBodyHeight)
+                .padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -86,8 +88,6 @@ fun GlassBottomBar(
                     tab = tab,
                     selected = tab == selected,
                     onClick = { onSelect(tab) },
-                    // Tab terpilih diberi ruang lebih supaya label panjang ("Subscribed") tidak terpotong.
-                    modifier = Modifier.weight(if (tab == selected) 1.45f else 1f),
                     avatarName = avatarName,
                     avatarUrl = avatarUrl,
                 )
@@ -101,19 +101,13 @@ private fun BottomBarItem(
     tab: MainTab,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     avatarName: String? = null,
     avatarUrl: String? = null,
 ) {
     val pill by animateColorAsState(
-        targetValue = if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+        targetValue = if (selected) KairoColors.IceCyan.copy(alpha = 0.26f) else Color.Transparent,
         animationSpec = tween(250),
         label = "navPill",
-    )
-    val pillBorder by animateColorAsState(
-        targetValue = if (selected) KairoColors.IceCyan.copy(alpha = 0.45f) else Color.Transparent,
-        animationSpec = tween(250),
-        label = "navPillBorder",
     )
     val tint by animateColorAsState(
         targetValue = if (selected) Color.White else KairoColors.TextSecondary,
@@ -122,26 +116,27 @@ private fun BottomBarItem(
     )
 
     Box(
-        modifier = modifier
-            .height(60.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            ),
+        modifier = Modifier
+            .size(46.dp)
+            .kairoClickable(role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(18.dp))
-                .background(pill)
-                .border(1.dp, pillBorder, RoundedCornerShape(18.dp))
-                .padding(horizontal = if (selected) 12.dp else 8.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .size(42.dp)
+                .then(
+                    if (selected) {
+                        Modifier.kairoGlow(color = KairoColors.IceCyan, shape = CircleShape, alpha = 0.5f, spread = 7.dp, layers = 3)
+                    } else {
+                        Modifier
+                    },
+                )
+                .clip(CircleShape)
+                .background(pill),
+            contentAlignment = Alignment.Center,
         ) {
             if (tab == MainTab.TIMELINE) {
-                // Tab Timeline memakai avatar akun (logo K jika belum masuk), seperti aplikasi referensi.
+                // Tab profil memakai avatar akun (logo K jika belum masuk), seperti aplikasi referensi.
                 if (avatarName != null) {
                     UserAvatar(name = avatarName, avatarUrl = avatarUrl, size = 28.dp)
                 } else {
@@ -159,15 +154,7 @@ private fun BottomBarItem(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
                     tint = tint,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            if (selected) {
-                Text(
-                    text = tab.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = tint,
-                    maxLines = 1,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

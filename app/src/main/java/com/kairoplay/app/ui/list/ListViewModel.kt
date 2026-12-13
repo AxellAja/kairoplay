@@ -20,12 +20,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Jenis daftar penuh yang dibuka dari tombol "Lihat Lainnya" di Beranda. */
+/** Jenis daftar penuh yang dibuka dari tombol "Lihat Lainnya" di Beranda atau baris di Jelajahi. */
 enum class ListKind(val title: String) {
-    RECENT("New Update Anime"),
-    HOT("Hot Anime"),
-    COMPLETED("Completed Anime"),
+    RECENT("Baru Update"),
+    HOT("Ongoing Terpopuler"),
+    COMPLETED("Siap Maraton"),
     GENRE("Genre"),
+    UPCOMING("Segera Tayang"),
+    TOP_RATED("Rating Tertinggi"),
+    MOVIES("Film Terpopuler"),
+    /** Filter tahun rilis; nilai tahun dibawa lewat argumen "genre" pada rute (dipakai ulang sebagai nilai filter generik). */
+    YEAR("Jelajah per Tahun"),
+    /** Filter negara asal (CN = donghua, JP = anime, KR = Korea); kode negara dibawa lewat argumen "genre". */
+    COUNTRY("Negara"),
 }
 
 /** Daftar penuh berpaginasi (infinite scroll) untuk satu [ListKind]; argumen "kind" dan "genre" dari rute. */
@@ -39,9 +46,15 @@ class ListViewModel(
         ?.let { name -> ListKind.entries.firstOrNull { it.name == name } }
         ?: ListKind.RECENT
 
-    private val genreLabel: String = handle.get<String>("genre").orEmpty()
+    /** Dibawa lewat argumen "genre" rute; dipakai ulang sebagai nilai filter generik (nama genre, tahun, atau kode negara). */
+    private val filterValue: String = handle.get<String>("genre").orEmpty()
 
-    val title: String = if (kind == ListKind.GENRE) genreLabel.ifBlank { kind.title } else kind.title
+    val title: String = when (kind) {
+        ListKind.GENRE -> filterValue.ifBlank { kind.title }
+        ListKind.YEAR -> filterValue.toIntOrNull()?.let { "Rilis $it" } ?: kind.title
+        ListKind.COUNTRY -> countryLabel(filterValue) ?: kind.title
+        else -> kind.title
+    }
 
     private val _state = MutableStateFlow(PagedState())
     val state: StateFlow<PagedState> = _state.asStateFlow()
@@ -66,12 +79,30 @@ class ListViewModel(
         ListKind.RECENT -> repository.recentUpdates(page, perPage = PAGE_SIZE)
         ListKind.HOT -> repository.hot(page, perPage = PAGE_SIZE)
         ListKind.COMPLETED -> repository.completed(page, perPage = PAGE_SIZE)
+        ListKind.UPCOMING -> repository.upcoming(page, perPage = PAGE_SIZE)
+        ListKind.TOP_RATED -> repository.topRated(page, perPage = PAGE_SIZE)
+        ListKind.MOVIES -> repository.top(page, type = "movie")
         ListKind.GENRE -> {
-            val spec = Genres.byLabel(genreLabel)
+            val spec = Genres.byLabel(filterValue)
             if (spec == null) {
                 Result.failure<PagedResult<Anime>>(ApiException("Genre tidak dikenal."))
             } else {
                 repository.byGenre(spec, page, perPage = PAGE_SIZE)
+            }
+        }
+        ListKind.YEAR -> {
+            val year = filterValue.toIntOrNull()
+            if (year == null) {
+                Result.failure<PagedResult<Anime>>(ApiException("Tahun tidak dikenal."))
+            } else {
+                repository.byYear(year, page, perPage = PAGE_SIZE)
+            }
+        }
+        ListKind.COUNTRY -> {
+            if (filterValue.isBlank()) {
+                Result.failure<PagedResult<Anime>>(ApiException("Negara tidak dikenal."))
+            } else {
+                repository.byCountry(filterValue, page, perPage = PAGE_SIZE)
             }
         }
     }
@@ -120,4 +151,13 @@ class ListViewModel(
     private companion object {
         const val PAGE_SIZE = 30
     }
+}
+
+/** Label tampilan untuk kode negara asal AniList yang dipakai sebagai filter "Negara" di Jelajahi. */
+fun countryLabel(code: String): String? = when (code.uppercase()) {
+    "CN" -> "Donghua"
+    "JP" -> "Anime"
+    "KR" -> "Animasi Korea"
+    "TW" -> "Donghua Taiwan"
+    else -> null
 }

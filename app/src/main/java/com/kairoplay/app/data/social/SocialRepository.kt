@@ -292,6 +292,22 @@ class SocialRepository(
         Unit
     }
 
+    // ---------------- Leaderboard ----------------
+
+    /** Top N pengguna berdasarkan XP (peringkat EXP keseluruhan), dipakai cuplikan "Top Leveling" di Jelajahi dan layar Leaderboard. */
+    suspend fun topByXp(limit: Int = 3): Result<List<Profile>> = attempt {
+        val text = client.rest(
+            "GET",
+            "profiles",
+            listOf(
+                "select" to profileColumns,
+                "order" to "xp.desc",
+                "limit" to limit.toString(),
+            ),
+        )
+        json.decodeFromString(ListSerializer(Profile.serializer()), text)
+    }
+
     // ---------------- Laporan & konfigurasi ----------------
 
     suspend fun report(targetType: String, targetId: Long, reason: String): Result<Unit> = attempt {

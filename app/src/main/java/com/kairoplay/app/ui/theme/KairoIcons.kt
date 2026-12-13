@@ -2,10 +2,13 @@ package com.kairoplay.app.ui.theme
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -24,22 +28,27 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.Group
@@ -151,6 +160,16 @@ object KairoIcons {
     val Key: ImageVector = Icons.Rounded.VpnKey
     val Gift: ImageVector = Icons.Rounded.Redeem
     val PlayCircle: ImageVector = Icons.Rounded.PlayCircleFilled
+
+    val Explore: ImageVector = Icons.Rounded.Explore
+    val ForYou: ImageVector = Icons.Rounded.AutoAwesome
+    val Genres: ImageVector = Icons.Rounded.Category
+    val AlphaSort: ImageVector = Icons.Rounded.SortByAlpha
+    val Dice: ImageVector = Icons.Rounded.Casino
+    val Fire: ImageVector = Icons.Rounded.Whatshot
+    val NewBadge: ImageVector = Icons.Rounded.NewReleases
+    val Marathon: ImageVector = Icons.Rounded.PlaylistPlay
+    val Country: ImageVector = Icons.Rounded.Public
 
     /** Permata (diamond) digambar sendiri agar tidak bergantung pada ketersediaan ikon di pustaka. */
     val Diamond: ImageVector = ImageVector.Builder(

@@ -43,12 +43,15 @@ internal object AniListQueries {
     val MEDIA_PAGE: String = gql(
         """
         query (§page: Int, §perPage: Int, §sort: [MediaSort], §status: MediaStatus, §format: MediaFormat,
-               §genre: String, §tag: String, §search: String, §popMin: Int) {
+               §genre: String, §tag: String, §search: String, §popMin: Int, §seasonYear: Int,
+               §country: CountryCode) {
           Page(page: §page, perPage: §perPage) {
             pageInfo { hasNextPage }
             media(type: ANIME, isAdult: false, sort: §sort, status: §status, format: §format,
-                  genre: §genre, tag: §tag, search: §search, popularity_greater: §popMin) {
+                  genre: §genre, tag: §tag, search: §search, popularity_greater: §popMin,
+                  seasonYear: §seasonYear, countryOfOrigin: §country) {
               ...M
+              startDate { year month day }
             }
           }
         }

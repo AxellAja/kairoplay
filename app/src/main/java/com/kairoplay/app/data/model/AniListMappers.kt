@@ -42,6 +42,9 @@ fun AniMedia.toDomain(latestEpisode: Int? = null, isNew: Boolean = false, airing
         bannerUrl = bannerImage?.takeIf { it.isNotBlank() },
         popularity = popularity?.takeIf { it > 0 },
         watchLinks = officialWatchLinks(),
+        premiereYear = startDate?.year,
+        premiereMonth = startDate?.month,
+        premiereDay = startDate?.day,
     )
 }
 

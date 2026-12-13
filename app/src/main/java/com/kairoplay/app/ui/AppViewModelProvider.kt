@@ -12,6 +12,7 @@ import com.kairoplay.app.ui.clan.ClanDetailViewModel
 import com.kairoplay.app.ui.clan.ClanHubViewModel
 import com.kairoplay.app.ui.comments.CommentsViewModel
 import com.kairoplay.app.ui.detail.DetailViewModel
+import com.kairoplay.app.ui.explore.ExploreViewModel
 import com.kairoplay.app.ui.history.HistoryViewModel
 import com.kairoplay.app.ui.home.HomeViewModel
 import com.kairoplay.app.ui.list.ListViewModel
@@ -49,6 +50,14 @@ object AppViewModelProvider {
         }
         initializer {
             HistoryViewModel(kairoApp().container.libraryRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            ExploreViewModel(
+                repository = container.animeRepository,
+                social = container.socialRepository,
+                library = container.libraryRepository,
+            )
         }
         initializer {
             val container = kairoApp().container

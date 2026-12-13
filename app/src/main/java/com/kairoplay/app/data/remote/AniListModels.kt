@@ -100,7 +100,7 @@ data class AniCover(
 )
 
 @Serializable
-data class AniDate(val year: Int? = null)
+data class AniDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
 
 @Serializable
 data class AniStudios(val nodes: List<AniStudio>? = null)

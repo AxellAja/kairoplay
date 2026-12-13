@@ -28,6 +28,7 @@ import com.kairoplay.app.ui.chat.ChatScreen
 import com.kairoplay.app.ui.clan.ClanDetailScreen
 import com.kairoplay.app.ui.clan.ClanHubScreen
 import com.kairoplay.app.ui.detail.DetailScreen
+import com.kairoplay.app.ui.history.HistoryScreen
 import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
@@ -54,6 +55,7 @@ object Routes {
     const val PREMIUM = "premium"
     const val DONATE = "donate"
     const val WALLET = "wallet"
+    const val HISTORY = "history"
 
     const val CHAT_PATTERN = "chat/{room}"
     fun chatGlobal(): String = "chat/global"
@@ -162,6 +164,23 @@ fun KairoNavHost(
                     },
                     onOpenWallet = {
                         navController.navigate(Routes.WALLET) { launchSingleTop = true }
+                    },
+                    onOpenHistory = {
+                        navController.navigate(Routes.HISTORY) { launchSingleTop = true }
+                    },
+                )
+            }
+
+            composable(Routes.HISTORY) {
+                HistoryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAnime = { malId ->
+                        navController.navigate(Routes.detail(malId)) { launchSingleTop = true }
+                    },
+                    onPlayEpisode = { malId, title, episode, total ->
+                        navController.navigate(Routes.player(malId, episode, title, total)) {
+                            launchSingleTop = true
+                        }
                     },
                 )
             }

@@ -25,6 +25,9 @@ class AniListSource(private val api: AniListApi) {
         tag: String? = null,
         search: String? = null,
         popularityMin: Int? = null,
+        seasonYear: Int? = null,
+        /** Kode negara asal ISO (mis. "CN" = donghua/Tiongkok, "JP" = Jepang, "KR" = Korea). */
+        countryOfOrigin: String? = null,
     ): PagedResult<Anime> {
         val vars = variables(
             "page" to page,
@@ -36,6 +39,8 @@ class AniListSource(private val api: AniListApi) {
             "tag" to tag,
             "search" to search,
             "popMin" to popularityMin,
+            "seasonYear" to seasonYear,
+            "country" to countryOfOrigin,
         )
         val envelope = run(AniListQueries.MEDIA_PAGE, vars).decode<AniPageEnvelope>()
         val data = envelope.page ?: throw ApiException("Data kosong dari AniList.")
