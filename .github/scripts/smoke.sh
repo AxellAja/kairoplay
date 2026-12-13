@@ -88,7 +88,7 @@ sleep 30
 alive || { echo "PROSES MATI SETELAH DIBUKA"; fail=1; }
 echo "== beranda"; summary; shot home
 
-for t in Jadwal History Subscribed Timeline Home; do
+for t in Jadwal Jelajahi Subscribed Profil Home; do
   tap_text "$t" || fail=1
   sleep 6
   alive || { echo "PROSES MATI SETELAH TAB $t"; fail=1; }
