@@ -31,6 +31,9 @@ object WalletRules {
     /** Batas saldo agar tidak meluap. */
     const val MAX_BALANCE = 999_999
 
+    /** Harga 1 kali gacha banner (dipotong dari diamond lokal). */
+    const val BANNER_GACHA_PRICE = 300
+
     /** Setiap kelipatan hari beruntun ini mendapat bonus 1 key. */
     const val STREAK_BONUS_EVERY = 7
 
@@ -169,6 +172,20 @@ class WalletRepository(context: Context) {
         store.edit { p ->
             p[KEYS] = ((p[KEYS] ?: 0).toLong() + count).coerceAtMost(WalletRules.MAX_BALANCE.toLong()).toInt()
         }
+    }
+
+    /** Memotong diamond untuk gacha banner (atau kebutuhan lain). Gagal (false) bila saldo kurang. */
+    suspend fun spendDiamonds(amount: Int): Boolean {
+        if (amount <= 0) return false
+        var ok = false
+        store.edit { p ->
+            val diamonds = p[DIAMONDS] ?: 0
+            if (diamonds >= amount) {
+                p[DIAMONDS] = diamonds - amount
+                ok = true
+            }
+        }
+        return ok
     }
 
     suspend fun addDiamonds(count: Int) {

@@ -27,6 +27,7 @@ import com.kairoplay.app.ui.auth.AuthScreen
 import com.kairoplay.app.ui.chat.ChatScreen
 import com.kairoplay.app.ui.clan.ClanDetailScreen
 import com.kairoplay.app.ui.clan.ClanHubScreen
+import com.kairoplay.app.ui.components.ComingSoonScreen
 import com.kairoplay.app.ui.detail.DetailScreen
 import com.kairoplay.app.ui.history.HistoryScreen
 import com.kairoplay.app.ui.list.ListKind
@@ -56,6 +57,11 @@ object Routes {
     const val DONATE = "donate"
     const val WALLET = "wallet"
     const val HISTORY = "history"
+    const val LEADERBOARD = "leaderboard"
+    const val STYLE_SHOP = "style_shop"
+    const val BANNER_GACHA = "banner_gacha"
+    const val PUBLIC_PROFILE = "public_profile"
+    const val EDIT_PROFILE = "edit_profile"
 
     const val CHAT_PATTERN = "chat/{room}"
     fun chatGlobal(): String = "chat/global"
@@ -206,15 +212,38 @@ fun KairoNavHost(
             composable(Routes.PROFILE) {
                 ProfileScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenAnime = { malId ->
-                        navController.navigate(Routes.detail(malId)) { launchSingleTop = true }
-                    },
                     onOpenAuth = { navController.navigate(Routes.AUTH) { launchSingleTop = true } },
                     onOpenClan = { navController.navigate(Routes.CLANS) { launchSingleTop = true } },
                     onOpenPremium = { navController.navigate(Routes.PREMIUM) { launchSingleTop = true } },
                     onOpenDonate = { navController.navigate(Routes.DONATE) { launchSingleTop = true } },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                    onOpenWallet = { navController.navigate(Routes.WALLET) { launchSingleTop = true } },
+                    onOpenLeaderboard = { navController.navigate(Routes.LEADERBOARD) { launchSingleTop = true } },
+                    onOpenShop = { navController.navigate(Routes.STYLE_SHOP) { launchSingleTop = true } },
+                    onOpenGacha = { navController.navigate(Routes.BANNER_GACHA) { launchSingleTop = true } },
+                    onOpenPublicProfile = { navController.navigate(Routes.PUBLIC_PROFILE) { launchSingleTop = true } },
+                    onOpenEditProfile = { navController.navigate(Routes.EDIT_PROFILE) { launchSingleTop = true } },
                 )
+            }
+
+            composable(Routes.LEADERBOARD) {
+                ComingSoonScreen(title = "Leaderboard", onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.STYLE_SHOP) {
+                ComingSoonScreen(title = "Style Shop", onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.BANNER_GACHA) {
+                ComingSoonScreen(title = "Gacha Banner", onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.PUBLIC_PROFILE) {
+                ComingSoonScreen(title = "Profil Publik", onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.EDIT_PROFILE) {
+                ComingSoonScreen(title = "Edit Profil", onBack = { navController.popBackStack() })
             }
 
             composable(Routes.SETTINGS) {

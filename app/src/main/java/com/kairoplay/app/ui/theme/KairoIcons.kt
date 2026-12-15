@@ -76,6 +76,16 @@ import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.PlayCircleFilled
 import androidx.compose.material.icons.rounded.Redeem
 import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.FilterFrames
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MilitaryTech
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -170,6 +180,18 @@ object KairoIcons {
     val NewBadge: ImageVector = Icons.Rounded.NewReleases
     val Marathon: ImageVector = Icons.Rounded.PlaylistPlay
     val Country: ImageVector = Icons.Rounded.Public
+
+    // Tahap 3: Profil hub, Leaderboard, Style Shop, gacha banner, dan Minigame.
+    val Shop: ImageVector = Icons.Rounded.Storefront
+    val GameController: ImageVector = Icons.Rounded.SportsEsports
+    val Frame: ImageVector = Icons.Rounded.FilterFrames
+    val Medal: ImageVector = Icons.Rounded.MilitaryTech
+    val Coin: ImageVector = Icons.Rounded.MonetizationOn
+    val Camera: ImageVector = Icons.Rounded.CameraAlt
+    val Puzzle: ImageVector = Icons.Rounded.Extension
+    val Quiz: ImageVector = Icons.Rounded.Quiz
+    val ChessBoard: ImageVector = Icons.Rounded.GridView
+    val Verified: ImageVector = Icons.Rounded.Verified
 
     /** Permata (diamond) digambar sendiri agar tidak bergantung pada ketersediaan ikon di pustaka. */
     val Diamond: ImageVector = ImageVector.Builder(

@@ -137,7 +137,11 @@ object AppViewModelProvider {
         }
         initializer {
             val container = kairoApp().container
-            AccountViewModel(auth = container.authRepository, social = container.socialRepository)
+            AccountViewModel(
+                auth = container.authRepository,
+                social = container.socialRepository,
+                wallet = container.walletRepository,
+            )
         }
         initializer {
             val container = kairoApp().container

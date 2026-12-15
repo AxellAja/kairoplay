@@ -3,9 +3,12 @@ package com.kairoplay.app.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kairoplay.app.data.social.AuthRepository
+import com.kairoplay.app.data.social.CheckinResult
 import com.kairoplay.app.data.social.Clan
 import com.kairoplay.app.data.social.Profile
 import com.kairoplay.app.data.social.SocialRepository
+import com.kairoplay.app.data.social.UserCosmetic
+import com.kairoplay.app.data.wallet.WalletRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,17 +24,23 @@ data class AccountUiState(
     val me: Profile? = null,
     val comments: Int = 0,
     val clan: Clan? = null,
+    val diamonds: Int = 0,
+    val ownedCosmetics: List<UserCosmetic> = emptyList(),
     val renaming: Boolean = false,
     val renameError: String? = null,
     val renamed: Boolean = false,
     val deleting: Boolean = false,
     val deleteError: String? = null,
+    val checkinClaiming: Boolean = false,
+    val checkinResult: CheckinResult? = null,
+    val checkinError: String? = null,
 )
 
 /** Bagian akun pada layar Profil: data akun server, ganti nama, dan keluar. */
 class AccountViewModel(
     private val auth: AuthRepository,
     private val social: SocialRepository,
+    private val wallet: WalletRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AccountUiState())
@@ -45,15 +54,19 @@ class AccountViewModel(
             auth.profile.collect { p -> _state.update { it.copy(me = p) } }
         }
         viewModelScope.launch {
+            wallet.state.collect { w -> _state.update { it.copy(diamonds = w.diamonds) } }
+        }
+        viewModelScope.launch {
             auth.session.map { it?.userId to it?.email }.distinctUntilChanged().collect { (userId, email) ->
                 _state.update { it.copy(loggedIn = userId != null, email = email.orEmpty()) }
                 if (userId != null) {
                     auth.refreshProfile()
                     val count = social.commentCount(userId)
                     val clan = social.myMembership(userId).getOrNull()?.clans
-                    _state.update { it.copy(comments = count, clan = clan) }
+                    val cosmetics = social.myCosmetics(userId).getOrNull().orEmpty()
+                    _state.update { it.copy(comments = count, clan = clan, ownedCosmetics = cosmetics) }
                 } else {
-                    _state.update { it.copy(comments = 0, clan = null) }
+                    _state.update { it.copy(comments = 0, clan = null, ownedCosmetics = emptyList()) }
                 }
             }
         }
@@ -75,6 +88,27 @@ class AccountViewModel(
     }
 
     fun consumeRenamed() = _state.update { it.copy(renamed = false, renameError = null) }
+
+    /** Klaim cek-in harian: +200 XP selalu, plus bonus koin tiap hari ke-7 beruntun (lihat backend). */
+    fun claimCheckin() {
+        if (_state.value.checkinClaiming) return
+        _state.update { it.copy(checkinClaiming = true, checkinError = null) }
+        viewModelScope.launch {
+            social.claimCheckin().fold(
+                onSuccess = { result ->
+                    _state.update { it.copy(checkinClaiming = false, checkinResult = result) }
+                    auth.refreshProfile()
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(checkinClaiming = false, checkinError = e.message ?: "Gagal cek-in.") }
+                },
+            )
+        }
+    }
+
+    fun consumeCheckinResult() = _state.update { it.copy(checkinResult = null) }
+
+    fun clearCheckinError() = _state.update { it.copy(checkinError = null) }
 
     /** Menghapus akun di server (wajib tersedia di aplikasi untuk Google Play). */
     fun deleteAccount(onDone: () -> Unit) {

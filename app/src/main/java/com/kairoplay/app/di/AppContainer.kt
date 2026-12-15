@@ -76,8 +76,9 @@ class AppContainer(context: Context) {
     val rewardedAds = RewardedAdManager(appContext, appScope)
 
     init {
-        // XP lokal (tonton menit + episode selesai) disinkronkan ke profil server setelah login.
+        // XP dan menit nonton lokal disinkronkan ke profil server setelah login (untuk leaderboard).
         authRepository.startXpSync(profileRepository.stats.map { it.xp })
+        authRepository.startWatchMinutesSync(profileRepository.stats.map { it.watchedMs / 60_000L })
     }
 
     /**

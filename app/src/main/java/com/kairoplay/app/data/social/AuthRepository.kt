@@ -41,6 +41,9 @@ class AuthRepository(
     @Volatile
     private var localXp = 0L
 
+    @Volatile
+    private var localWatchMinutes = 0L
+
     init {
         // Setiap pengguna berganti (masuk/keluar) -> muat ulang profil.
         scope.launch {
@@ -60,6 +63,16 @@ class AuthRepository(
             xp.debounce(15_000L).collect { value ->
                 localXp = value
                 syncXp(value)
+            }
+        }
+    }
+
+    /** Menit nonton lokal dikirim ke server (hanya naik), untuk kategori leaderboard "Waktu Nonton". */
+    fun startWatchMinutesSync(minutes: Flow<Long>) {
+        scope.launch {
+            minutes.debounce(15_000L).collect { value ->
+                localWatchMinutes = value
+                syncWatchMinutes(value)
             }
         }
     }
@@ -143,9 +156,27 @@ class AuthRepository(
         updated
     }
 
+    /** Ganti bio profil (maksimal 160 karakter), dipakai dari layar Edit Profil. */
+    suspend fun updateBio(bio: String): Result<Profile> = attempt {
+        val stored = client.storedSession() ?: throw SupabaseException("Belum masuk.")
+        val text = client.rest(
+            method = "PATCH",
+            path = "profiles",
+            query = listOf("id" to "eq.${stored.userId}"),
+            body = buildJsonObject { put("bio", bio.trim().take(160)) }.toString(),
+            requireAuth = true,
+            prefer = "return=representation",
+        )
+        val updated = json.decodeFromString(ListSerializer(Profile.serializer()), text).firstOrNull()
+            ?: throw SupabaseException("Gagal menyimpan bio.")
+        _profile.value = updated
+        updated
+    }
+
     private suspend fun syncXp(xp: Long) {
         val current = _profile.value ?: return
-        if (xp <= current.xp) return
+        val delta = xp - current.xp
+        if (delta <= 0) return
         attempt {
             val stored = client.storedSession() ?: return@attempt
             client.rest(
@@ -156,6 +187,39 @@ class AuthRepository(
                 requireAuth = true,
             )
             _profile.value = current.copy(xp = xp)
+            logPointEvent("xp", delta)
+        }
+    }
+
+    private suspend fun syncWatchMinutes(minutes: Long) {
+        val current = _profile.value ?: return
+        val delta = minutes - current.watchMinutes
+        if (delta <= 0) return
+        attempt {
+            val stored = client.storedSession() ?: return@attempt
+            client.rest(
+                method = "PATCH",
+                path = "profiles",
+                query = listOf("id" to "eq.${stored.userId}"),
+                body = buildJsonObject { put("watch_minutes", minutes) }.toString(),
+                requireAuth = true,
+            )
+            _profile.value = current.copy(watchMinutes = minutes)
+            logPointEvent("watch_minutes", delta)
+        }
+    }
+
+    /** Jejak kenaikan untuk leaderboard berbasis rentang waktu (Hari Ini/Minggu Ini/Bulan Ini). Gagal diam-diam. */
+    private suspend fun logPointEvent(kind: String, amount: Long) {
+        try {
+            client.rest(
+                method = "POST",
+                path = "point_events",
+                body = buildJsonObject { put("kind", kind); put("amount", amount.coerceAtMost(100_000L)) }.toString(),
+                requireAuth = true,
+            )
+        } catch (e: Exception) {
+            // Leaderboard periode tidak kritis; total profil tetap tersinkron.
         }
     }
 }
