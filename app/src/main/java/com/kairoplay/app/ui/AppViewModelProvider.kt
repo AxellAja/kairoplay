@@ -15,6 +15,7 @@ import com.kairoplay.app.ui.detail.DetailViewModel
 import com.kairoplay.app.ui.explore.ExploreViewModel
 import com.kairoplay.app.ui.history.HistoryViewModel
 import com.kairoplay.app.ui.home.HomeViewModel
+import com.kairoplay.app.ui.leaderboard.LeaderboardViewModel
 import com.kairoplay.app.ui.list.ListViewModel
 import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.player.PlayerViewModel
@@ -146,6 +147,10 @@ object AppViewModelProvider {
         initializer {
             val container = kairoApp().container
             SocialInfoViewModel(auth = container.authRepository, social = container.socialRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            LeaderboardViewModel(social = container.socialRepository)
         }
         initializer {
             val container = kairoApp().container

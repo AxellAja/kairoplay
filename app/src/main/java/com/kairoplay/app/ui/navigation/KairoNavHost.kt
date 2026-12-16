@@ -30,6 +30,7 @@ import com.kairoplay.app.ui.clan.ClanHubScreen
 import com.kairoplay.app.ui.components.ComingSoonScreen
 import com.kairoplay.app.ui.detail.DetailScreen
 import com.kairoplay.app.ui.history.HistoryScreen
+import com.kairoplay.app.ui.leaderboard.LeaderboardScreen
 import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
@@ -227,7 +228,7 @@ fun KairoNavHost(
             }
 
             composable(Routes.LEADERBOARD) {
-                ComingSoonScreen(title = "Leaderboard", onBack = { navController.popBackStack() })
+                LeaderboardScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.STYLE_SHOP) {
