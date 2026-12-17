@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -148,7 +149,7 @@ fun StyleShopScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(state.items, key = { it.id }) { cosmetic ->
+                        gridItems(state.items, key = { it.id }) { cosmetic ->
                             val equipped = when (state.type) {
                                 CosmeticType.Avatar -> state.equipped.avatarId == cosmetic.id
                                 CosmeticType.Frame -> state.equipped.frameId == cosmetic.id
