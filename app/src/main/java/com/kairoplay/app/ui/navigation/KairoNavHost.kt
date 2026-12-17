@@ -39,6 +39,8 @@ import com.kairoplay.app.ui.premium.DonateScreen
 import com.kairoplay.app.ui.premium.PremiumScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
 import com.kairoplay.app.ui.settings.SettingsScreen
+import com.kairoplay.app.ui.shop.BannerGachaScreen
+import com.kairoplay.app.ui.shop.StyleShopScreen
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.LocalAnimationsEnabled
 import com.kairoplay.app.ui.theme.orNone
@@ -232,11 +234,11 @@ fun KairoNavHost(
             }
 
             composable(Routes.STYLE_SHOP) {
-                ComingSoonScreen(title = "Style Shop", onBack = { navController.popBackStack() })
+                StyleShopScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.BANNER_GACHA) {
-                ComingSoonScreen(title = "Gacha Banner", onBack = { navController.popBackStack() })
+                BannerGachaScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.PUBLIC_PROFILE) {

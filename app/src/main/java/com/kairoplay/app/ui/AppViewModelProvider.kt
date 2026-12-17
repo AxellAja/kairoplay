@@ -25,6 +25,8 @@ import com.kairoplay.app.ui.profile.AccountViewModel
 import com.kairoplay.app.ui.profile.ProfileViewModel
 import com.kairoplay.app.ui.schedule.ScheduleViewModel
 import com.kairoplay.app.ui.settings.SettingsViewModel
+import com.kairoplay.app.ui.shop.BannerGachaViewModel
+import com.kairoplay.app.ui.shop.StyleShopViewModel
 import com.kairoplay.app.ui.subscribed.SubscribedViewModel
 import com.kairoplay.app.ui.timeline.TimelineViewModel
 import com.kairoplay.app.ui.wallet.WalletViewModel
@@ -151,6 +153,18 @@ object AppViewModelProvider {
         initializer {
             val container = kairoApp().container
             LeaderboardViewModel(social = container.socialRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            StyleShopViewModel(auth = container.authRepository, social = container.socialRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            BannerGachaViewModel(
+                auth = container.authRepository,
+                social = container.socialRepository,
+                wallet = container.walletRepository,
+            )
         }
         initializer {
             val container = kairoApp().container
