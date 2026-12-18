@@ -39,6 +39,7 @@ import com.kairoplay.app.ui.premium.DonateScreen
 import com.kairoplay.app.ui.premium.PremiumScreen
 import com.kairoplay.app.ui.profile.EditProfileScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
+import com.kairoplay.app.ui.profile.PublicProfileScreen
 import com.kairoplay.app.ui.settings.SettingsScreen
 import com.kairoplay.app.ui.shop.BannerGachaScreen
 import com.kairoplay.app.ui.shop.StyleShopScreen
@@ -243,7 +244,7 @@ fun KairoNavHost(
             }
 
             composable(Routes.PUBLIC_PROFILE) {
-                ComingSoonScreen(title = "Profil Publik", onBack = { navController.popBackStack() })
+                PublicProfileScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.EDIT_PROFILE) {

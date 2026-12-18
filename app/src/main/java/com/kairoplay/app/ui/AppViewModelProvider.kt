@@ -23,6 +23,7 @@ import com.kairoplay.app.ui.premium.PremiumViewModel
 import com.kairoplay.app.ui.premium.SocialInfoViewModel
 import com.kairoplay.app.ui.profile.AccountViewModel
 import com.kairoplay.app.ui.profile.ProfileViewModel
+import com.kairoplay.app.ui.profile.PublicProfileViewModel
 import com.kairoplay.app.ui.schedule.ScheduleViewModel
 import com.kairoplay.app.ui.settings.SettingsViewModel
 import com.kairoplay.app.ui.shop.BannerGachaViewModel
@@ -144,6 +145,15 @@ object AppViewModelProvider {
                 auth = container.authRepository,
                 social = container.socialRepository,
                 wallet = container.walletRepository,
+            )
+        }
+        initializer {
+            val container = kairoApp().container
+            PublicProfileViewModel(
+                auth = container.authRepository,
+                social = container.socialRepository,
+                library = container.libraryRepository,
+                profile = container.profileRepository,
             )
         }
         initializer {

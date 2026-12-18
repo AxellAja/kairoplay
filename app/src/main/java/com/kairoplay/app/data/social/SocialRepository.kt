@@ -163,6 +163,20 @@ class SocialRepository(
         0
     }
 
+    /** Komentar milik pengguna sendiri (tab Aktivitas di Profil Publik), terbaru dulu. */
+    suspend fun myComments(userId: String, limit: Int = 30): Result<List<Comment>> = attempt {
+        val text = client.rest(
+            "GET",
+            "comments",
+            listOf(
+                "user_id" to "eq.$userId",
+                "order" to "created_at.desc",
+                "limit" to limit.toString(),
+            ),
+        )
+        json.decodeFromString(ListSerializer(Comment.serializer()), text)
+    }
+
     // ---------------- Chat ----------------
 
     /** Pesan terbaru pada sebuah ruang ("global" atau "clan:<id>"), urut dari terbaru ke terlama. */
