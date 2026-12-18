@@ -37,6 +37,7 @@ import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.player.PlayerScreen
 import com.kairoplay.app.ui.premium.DonateScreen
 import com.kairoplay.app.ui.premium.PremiumScreen
+import com.kairoplay.app.ui.profile.EditProfileScreen
 import com.kairoplay.app.ui.profile.ProfileScreen
 import com.kairoplay.app.ui.settings.SettingsScreen
 import com.kairoplay.app.ui.shop.BannerGachaScreen
@@ -246,7 +247,11 @@ fun KairoNavHost(
             }
 
             composable(Routes.EDIT_PROFILE) {
-                ComingSoonScreen(title = "Edit Profil", onBack = { navController.popBackStack() })
+                EditProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenShop = { navController.navigate(Routes.STYLE_SHOP) { launchSingleTop = true } },
+                    onOpenGacha = { navController.navigate(Routes.BANNER_GACHA) { launchSingleTop = true } },
+                )
             }
 
             composable(Routes.SETTINGS) {

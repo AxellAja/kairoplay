@@ -29,6 +29,9 @@ data class AccountUiState(
     val renaming: Boolean = false,
     val renameError: String? = null,
     val renamed: Boolean = false,
+    val bioSaving: Boolean = false,
+    val bioError: String? = null,
+    val bioSaved: Boolean = false,
     val deleting: Boolean = false,
     val deleteError: String? = null,
     val checkinClaiming: Boolean = false,
@@ -88,6 +91,19 @@ class AccountViewModel(
     }
 
     fun consumeRenamed() = _state.update { it.copy(renamed = false, renameError = null) }
+
+    /** Simpan bio profil (dipakai dari layar Edit Profil); server memotong ke 160 karakter. */
+    fun updateBio(bio: String) {
+        _state.update { it.copy(bioSaving = true, bioError = null) }
+        viewModelScope.launch {
+            auth.updateBio(bio.trim()).fold(
+                onSuccess = { _state.update { it.copy(bioSaving = false, bioSaved = true) } },
+                onFailure = { e -> _state.update { it.copy(bioSaving = false, bioError = e.message ?: "Gagal menyimpan bio.") } },
+            )
+        }
+    }
+
+    fun consumeBioSaved() = _state.update { it.copy(bioSaved = false, bioError = null) }
 
     /** Klaim cek-in harian: +200 XP selalu, plus bonus koin tiap hari ke-7 beruntun (lihat backend). */
     fun claimCheckin() {
