@@ -27,7 +27,7 @@ ATURAN KOMUNITAS
 Dilarang melecehkan, ujaran kebencian, konten dewasa, spam, atau melanggar hukum. Gunakan menu pada komentar/pesan untuk melaporkan atau memblokir pengguna. Pelanggar dapat dihapus kontennya atau dinonaktifkan.
 
 HAPUS AKUN
-Buka Profil > Hapus Akun. Akun dan kontennya dihapus permanen dari server.
+Buka Profil atau Pengaturan > Hapus Akun. Akun dan kontennya dihapus permanen dari server.
 
 ANAK-ANAK
 Aplikasi tidak ditujukan untuk anak di bawah 13 tahun."""
