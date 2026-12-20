@@ -1,7 +1,16 @@
 package com.kairoplay.app.ui.schedule
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import com.kairoplay.app.ui.theme.kairoClickable
+import com.kairoplay.app.ui.theme.kairoGlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kairoplay.app.data.model.Anime
+import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.components.PosterImage
 import com.kairoplay.app.ui.components.SectionError
 import com.kairoplay.app.ui.components.SegmentedToggle
@@ -172,48 +183,54 @@ private fun Header(
     onModeChange: (ScheduleMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SidePadding, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Jadwal",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                color = KairoColors.TextPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            SegmentedToggle(
-                options = ScheduleMode.entries.map { it.label },
-                selectedIndex = mode.ordinal,
-                onSelect = { onModeChange(ScheduleMode.entries[it]) },
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            week.forEach { date ->
-                DayCell(
-                    date = date,
-                    isToday = date == today,
-                    selected = date == selected,
-                    onClick = { onSelect(date) },
+    // Kartu Liquid Glass dengan glow tipis, biar header Jadwal senada dengan layar lain
+    // (permintaan: "dibikin lebih bagus, tapi tetap simpel").
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = SidePadding, vertical = 8.dp)
+            .kairoGlow(color = KairoColors.IceCyan, shape = RoundedCornerShape(24.dp), alpha = 0.16f, spread = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        tintAlpha = 0.06f,
+        borderAlpha = 0.4f,
+        shadowElevation = 8.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, top = 14.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Jadwal",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = KairoColors.TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
+                SegmentedToggle(
+                    options = ScheduleMode.entries.map { it.label },
+                    selectedIndex = mode.ordinal,
+                    onSelect = { onModeChange(ScheduleMode.entries[it]) },
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, top = 6.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                week.forEach { date ->
+                    DayCell(
+                        date = date,
+                        isToday = date == today,
+                        selected = date == selected,
+                        onClick = { onSelect(date) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
-        Box(
-            modifier = Modifier
-                .padding(top = 6.dp)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.08f)),
-        )
     }
 }
 
@@ -225,11 +242,33 @@ private fun DayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Transisi halus (microinteraction) waktu pindah hari, daripada ganti warna mendadak.
+    val bg by animateColorAsState(
+        targetValue = if (selected) KairoColors.IceCyan else Color.Transparent,
+        animationSpec = tween(200),
+        label = "dayBg",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) Color.White else KairoColors.TextTertiary,
+        animationSpec = tween(200),
+        label = "dayLabel",
+    )
+    val numberColor by animateColorAsState(
+        targetValue = if (selected) Color.White else KairoColors.TextSecondary,
+        animationSpec = tween(200),
+        label = "dayNumber",
+    )
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (selected) 0.3f else 0f,
+        animationSpec = tween(200),
+        label = "dayGlow",
+    )
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier
+                .kairoGlow(color = KairoColors.IceCyan, shape = RoundedCornerShape(16.dp), alpha = glowAlpha, spread = 6.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (selected) KairoColors.Blue else Color.Transparent)
+                .background(bg)
                 .kairoClickable(onClick = onClick)
                 .padding(horizontal = 11.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -237,13 +276,13 @@ private fun DayCell(
             Text(
                 text = date.dayNameShort(),
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) Color.White else KairoColors.TextTertiary,
+                color = labelColor,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = date.dayOfMonth.toString(),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = if (selected) Color.White else KairoColors.TextSecondary,
+                color = numberColor,
             )
             Spacer(Modifier.height(4.dp))
             Box(
@@ -254,7 +293,7 @@ private fun DayCell(
                         when {
                             !isToday -> Color.Transparent
                             selected -> Color.White
-                            else -> KairoColors.Blue
+                            else -> KairoColors.IceCyan
                         },
                     ),
             )
@@ -269,7 +308,7 @@ private fun DayHeader(date: LocalDate, count: Int, showCount: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)
-                .background(KairoColors.Blue),
+                .background(Brush.horizontalGradient(listOf(KairoColors.IceCyan, KairoColors.IceCyanDeep))),
         )
         Row(
             modifier = Modifier
@@ -398,6 +437,17 @@ private fun TimelineRow(anime: Anime, nowSeconds: Long, onClick: () -> Unit) {
 
 @Composable
 private fun NowLine(nowSeconds: Long) {
+    // Microinteraction kecil: titik & garis "SEKARANG" berdenyut halus, biar kerasa live.
+    val pulse = rememberInfiniteTransition(label = "nowPulse")
+    val pulseAlpha by pulse.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "nowPulseAlpha",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -409,7 +459,7 @@ private fun NowLine(nowSeconds: Long) {
                     end = Offset(x, size.height),
                     strokeWidth = 2.dp.toPx(),
                 )
-                drawCircle(color = GreenNow, radius = 7.dp.toPx(), center = Offset(x, size.height / 2f))
+                drawCircle(color = GreenNow.copy(alpha = pulseAlpha), radius = 7.dp.toPx(), center = Offset(x, size.height / 2f))
             }
             .padding(horizontal = SidePadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -425,7 +475,7 @@ private fun NowLine(nowSeconds: Long) {
             modifier = Modifier
                 .weight(1f)
                 .height(2.dp)
-                .background(GreenNow),
+                .background(GreenNow.copy(alpha = pulseAlpha)),
         )
         Spacer(Modifier.width(4.dp))
         StatusPill(text = "SEKARANG", background = GreenNow, contentColor = KairoColors.OnCyan)
