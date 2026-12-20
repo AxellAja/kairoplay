@@ -1,6 +1,8 @@
 package com.kairoplay.app.ui.subscribed
 
 import com.kairoplay.app.ui.theme.kairoClickable
+import com.kairoplay.app.ui.theme.kairoGlow
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kairoplay.app.data.model.Anime
 import com.kairoplay.app.ui.components.AnimeCard
 import com.kairoplay.app.ui.components.FlatChip
+import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.components.GroupLabel
 import com.kairoplay.app.ui.components.ShimmerBox
 import com.kairoplay.app.ui.components.StateMessage
@@ -141,70 +144,83 @@ private fun androidx.compose.foundation.lazy.LazyListScope.group(
 private fun Header(state: SubscribedState, onSort: (SubscribedSort) -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
 
-    Row(
+    // Kartu Liquid Glass tipis, senada dengan header Jadwal/Beranda (tetap simpel, cuma lebih "hidup").
+    GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.Top,
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .kairoGlow(color = KairoColors.IceCyan, shape = RoundedCornerShape(24.dp), alpha = 0.16f, spread = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        tintAlpha = 0.06f,
+        borderAlpha = 0.4f,
+        shadowElevation = 8.dp,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Subscribed",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                color = KairoColors.TextPrimary,
-            )
-            if (!state.loading) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${state.total} anime · ${state.newCount} episode baru",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = KairoColors.TextTertiary,
-                )
-            }
-        }
-        Box {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .kairoClickable { menuOpen = true }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = KairoIcons.Sort,
-                    contentDescription = null,
-                    tint = KairoColors.TextSecondary,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "Urutkan: ",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = KairoColors.TextSecondary,
-                )
-                Text(
-                    text = state.sort.label,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    text = "Subscribed",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = KairoColors.TextPrimary,
                 )
-            }
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                containerColor = KairoColors.SurfaceHigh,
-            ) {
-                SubscribedSort.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = option.label,
-                                color = if (option == state.sort) KairoColors.IceCyanSoft else KairoColors.TextPrimary,
-                            )
-                        },
-                        onClick = {
-                            onSort(option)
-                            menuOpen = false
-                        },
+                if (!state.loading) {
+                    Text(
+                        text = "${state.total} anime · ${state.newCount} episode baru",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = KairoColors.TextTertiary,
                     )
+                }
+            }
+            Box {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(KairoColors.SurfaceHigh.copy(alpha = 0.7f))
+                        .kairoClickable { menuOpen = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = KairoIcons.Sort,
+                        contentDescription = null,
+                        tint = KairoColors.TextSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Urutkan: ",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = KairoColors.TextSecondary,
+                    )
+                    Text(
+                        text = state.sort.label,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = KairoColors.TextPrimary,
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    containerColor = KairoColors.SurfaceHigh,
+                ) {
+                    SubscribedSort.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = option.label,
+                                    color = if (option == state.sort) KairoColors.IceCyanSoft else KairoColors.TextPrimary,
+                                )
+                            },
+                            onClick = {
+                                onSort(option)
+                                menuOpen = false
+                            },
+                        )
+                    }
                 }
             }
         }
