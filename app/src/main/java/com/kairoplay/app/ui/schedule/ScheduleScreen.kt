@@ -199,7 +199,7 @@ private fun Header(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, top = 14.dp, bottom = 6.dp),
+                    .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -217,7 +217,7 @@ private fun Header(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, top = 6.dp, bottom = 16.dp),
+                    .padding(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 week.forEach { date ->
