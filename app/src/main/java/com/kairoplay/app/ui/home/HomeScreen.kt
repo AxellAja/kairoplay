@@ -1,9 +1,11 @@
 package com.kairoplay.app.ui.home
 
+import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.kairoplay.app.ui.theme.kairoClickable
+import com.kairoplay.app.ui.theme.kairoGlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +61,8 @@ import com.kairoplay.app.data.model.Genres
 import com.kairoplay.app.data.model.HistoryItem
 import com.kairoplay.app.data.model.ProfileStats
 import com.kairoplay.app.data.social.ChatMessage
+import com.kairoplay.app.data.social.Cosmetic
+import com.kairoplay.app.data.social.UserCosmetic
 import com.kairoplay.app.ui.components.AnimeCard
 import com.kairoplay.app.ui.components.FlatCard
 import com.kairoplay.app.ui.components.GlassButton
@@ -135,6 +140,11 @@ fun HomeContent(
     val history by viewModel.history.collectAsStateWithLifecycle()
     val watchlistIds by viewModel.watchlistIds.collectAsStateWithLifecycle()
     val historyIds by viewModel.historyIds.collectAsStateWithLifecycle()
+    // Banner hasil gacha yang dipasang pengguna (lihat Style Shop): ditampilkan di kartu profil atas,
+    // sama seperti yang tampil di layar Profil — "dipasang di profil dan di menu awal bagian atas".
+    val equippedBanner = remember(socialState.me?.equippedBannerId, socialState.ownedCosmetics) {
+        socialState.ownedCosmetics.find { it.cosmeticId == socialState.me?.equippedBannerId }?.cosmetics
+    }
 
     val query by catalog.query.collectAsStateWithLifecycle()
     val filter by catalog.filter.collectAsStateWithLifecycle()
@@ -159,6 +169,9 @@ fun HomeContent(
             item(key = "profile") {
                 ProfileCard(
                     displayName = socialState.me?.username?.takeIf { it.isNotBlank() } ?: displayName,
+                    avatarUrl = socialState.me?.avatarUrl,
+                    premium = socialState.me?.premiumActive == true,
+                    equippedBanner = equippedBanner,
                     stats = stats,
                     onOpenProfile = onOpenProfile,
                     onOpenNotifications = onOpenSubscribed,
@@ -464,84 +477,123 @@ fun HomeContent(
 @Composable
 private fun ProfileCard(
     displayName: String,
+    avatarUrl: String?,
+    premium: Boolean,
+    equippedBanner: Cosmetic?,
     stats: ProfileStats,
     onOpenProfile: () -> Unit,
     onOpenNotifications: () -> Unit,
 ) {
-    FlatCard(
+    // Glow lebih kuat memakai warna banner yang dipasang (kalau ada) — biar kartu profil atas Beranda
+    // terasa personal, senada dengan banner yang sama di layar Profil.
+    val glowColor = equippedBanner?.let { hexColor(it.accentFrom, KairoColors.IceCyan) } ?: KairoColors.IceCyan
+    GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 4.dp),
+            .padding(top = 8.dp, bottom = 4.dp)
+            .kairoGlow(color = glowColor, shape = RoundedCornerShape(24.dp), alpha = 0.2f, spread = 10.dp),
         shape = RoundedCornerShape(24.dp),
+        tintAlpha = 0.06f,
+        borderAlpha = 0.45f,
+        shadowElevation = 10.dp,
         onClick = onOpenProfile,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(R.drawable.kairo_logo),
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(62.dp)
-                        .clip(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
+        Column {
+            if (equippedBanner != null) {
+                val bannerBrush = Brush.linearGradient(
+                    listOf(
+                        hexColor(equippedBanner.accentFrom, KairoColors.IceCyan),
+                        hexColor(equippedBanner.accentTo, KairoColors.IceCyanDeep),
+                    ),
                 )
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = KairoColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusPill(text = stats.rank.uppercase(), background = KairoColors.Teal, contentColor = KairoColors.OnCyan)
-                        StatusPill(text = "Lvl. ${stats.level}", background = Color(0xFF4B5563))
-                    }
-                }
-                Spacer(Modifier.width(10.dp))
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(KairoColors.SurfaceHigh)
-                        .kairoClickable(onClick = onOpenNotifications),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .height(60.dp)
+                        .background(bannerBrush, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+                    contentAlignment = Alignment.TopEnd,
                 ) {
-                    Icon(
-                        imageVector = KairoIcons.Bell,
-                        contentDescription = "Subscribed dan notifikasi",
-                        tint = KairoColors.TextPrimary,
-                        modifier = Modifier.size(26.dp),
+                    Text(
+                        text = equippedBanner.title,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(10.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "EXP",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = KairoColors.TextTertiary,
-                )
-                Spacer(Modifier.width(10.dp))
-                ProgressTrack(
-                    progress = stats.levelProgress,
-                    modifier = Modifier.weight(1f),
-                    color = KairoColors.TextSecondary,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "${formatThousands(stats.xpIntoLevel)} / ${formatThousands(stats.xpForNextLevel)}",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = KairoColors.TextPrimary,
-                    maxLines = 1,
-                )
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    UserAvatar(
+                        name = displayName,
+                        avatarUrl = avatarUrl,
+                        size = 62.dp,
+                        premium = premium,
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = KairoColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatusPill(text = stats.rank.uppercase(), background = KairoColors.Teal, contentColor = KairoColors.OnCyan)
+                            StatusPill(text = "Lvl. ${stats.level}", background = Color(0xFF4B5563))
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(KairoColors.SurfaceHigh)
+                            .kairoClickable(onClick = onOpenNotifications),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = KairoIcons.Bell,
+                            contentDescription = "Subscribed dan notifikasi",
+                            tint = KairoColors.TextPrimary,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "EXP",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = KairoColors.TextTertiary,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    ProgressTrack(
+                        progress = stats.levelProgress,
+                        modifier = Modifier.weight(1f),
+                        color = KairoColors.TextSecondary,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "${formatThousands(stats.xpIntoLevel)} / ${formatThousands(stats.xpForNextLevel)}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = KairoColors.TextPrimary,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
+}
+
+private fun hexColor(hex: String, fallback: Color): Color = try {
+    Color(AndroidColor.parseColor(hex))
+} catch (e: IllegalArgumentException) {
+    fallback
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -7,9 +7,12 @@ import com.kairoplay.app.data.social.AuthRepository
 import com.kairoplay.app.data.social.ChatMessage
 import com.kairoplay.app.data.social.Profile
 import com.kairoplay.app.data.social.SocialRepository
+import com.kairoplay.app.data.social.UserCosmetic
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -17,6 +20,7 @@ data class SocialInfoState(
     val configured: Boolean = false,
     val loggedIn: Boolean = false,
     val me: Profile? = null,
+    val ownedCosmetics: List<UserCosmetic> = emptyList(),
     val info: AppInfo = AppInfo(),
     val infoLoaded: Boolean = false,
     val infoError: String? = null,
@@ -47,6 +51,13 @@ class SocialInfoViewModel(
         }
         viewModelScope.launch {
             auth.profile.collect { p -> _state.update { it.copy(me = p) } }
+        }
+        // Dipakai Beranda untuk menampilkan banner yang dipasang (hasil gacha) di kartu profil atas.
+        viewModelScope.launch {
+            auth.session.map { it?.userId }.distinctUntilChanged().collect { userId ->
+                val cosmetics = if (userId != null) social.myCosmetics(userId).getOrNull().orEmpty() else emptyList()
+                _state.update { it.copy(ownedCosmetics = cosmetics) }
+            }
         }
     }
 
