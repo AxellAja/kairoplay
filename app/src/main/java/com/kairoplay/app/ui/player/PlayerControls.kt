@@ -51,6 +51,7 @@ import com.kairoplay.app.ui.components.GlassSlider
 import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
+import com.kairoplay.app.ui.theme.kairoGlow
 import com.kairoplay.app.util.formatTime
 import kotlin.math.abs
 
@@ -344,7 +345,14 @@ fun PlayerControlsOverlay(
 @Composable
 private fun PlayPauseButton(isPlaying: Boolean, onClick: () -> Unit, size: Dp) {
     GlassSurface(
-        modifier = Modifier.size(size),
+        modifier = Modifier
+            .size(size)
+            .kairoGlow(
+                color = KairoColors.IceCyan,
+                shape = CircleShape,
+                alpha = 0.42f,
+                spread = 10.dp,
+            ),
         shape = CircleShape,
         fillBrush = Brush.linearGradient(
             listOf(
