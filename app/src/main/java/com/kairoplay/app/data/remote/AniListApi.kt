@@ -104,6 +104,13 @@ internal object AniListQueries {
             startDate { year }
             duration
             studios(isMain: true) { nodes { name } }
+            characters(sort: ROLE, perPage: 8) {
+              edges {
+                role
+                node { name { full } image { large } }
+                voiceActors(language: JAPANESE) { name { full } image { large } }
+              }
+            }
           }
         }
         """ + MEDIA_FIELDS,

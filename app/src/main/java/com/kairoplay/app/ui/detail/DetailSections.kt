@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import com.kairoplay.app.ui.theme.kairoClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -34,13 +37,16 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kairoplay.app.data.model.Anime
+import com.kairoplay.app.data.model.CastMember
 import com.kairoplay.app.data.model.EpisodeProgress
 import com.kairoplay.app.ui.components.GlassButton
 import com.kairoplay.app.ui.components.GlassSurface
 import com.kairoplay.app.ui.components.GlassTextField
+import com.kairoplay.app.ui.components.PosterImage
 import com.kairoplay.app.ui.theme.KairoColors
 import com.kairoplay.app.ui.theme.KairoIcons
 
@@ -82,6 +88,76 @@ internal fun SynopsisCard(anime: Anime) {
                 style = MaterialTheme.typography.labelLarge,
                 color = KairoColors.IceCyan,
             )
+        }
+    }
+}
+
+/** Baris "Karakter & Pengisi Suara" (opsional - cuma tampil kalau datanya ada dari AniList). */
+@Composable
+internal fun CastRow(cast: List<CastMember>) {
+    if (cast.isEmpty()) return
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 22.dp),
+    ) {
+        Text(
+            text = "Karakter & Pengisi Suara",
+            style = MaterialTheme.typography.titleMedium,
+            color = KairoColors.TextPrimary,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            cast.forEach { member -> CastCard(member) }
+        }
+    }
+}
+
+@Composable
+private fun CastCard(member: CastMember) {
+    GlassSurface(
+        modifier = Modifier.width(92.dp),
+        shape = RoundedCornerShape(18.dp),
+        tintAlpha = 0.06f,
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PosterImage(
+                url = member.characterImageUrl,
+                contentDescription = member.characterName,
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(CircleShape),
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = member.characterName,
+                style = MaterialTheme.typography.labelMedium,
+                color = KairoColors.TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            member.voiceActorName?.let { voiceActor ->
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = voiceActor,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = KairoColors.TextTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

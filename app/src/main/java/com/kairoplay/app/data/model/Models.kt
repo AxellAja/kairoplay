@@ -5,6 +5,14 @@ import java.util.Locale
 /** Tautan ke platform streaming resmi (mis. Crunchyroll, Netflix, Bilibili). */
 data class WatchLink(val site: String, val url: String)
 
+/** Satu karakter + pengisi suaranya (opsional) untuk baris "Karakter & Pengisi Suara" di halaman detail. */
+data class CastMember(
+    val characterName: String,
+    val characterImageUrl: String?,
+    val voiceActorName: String?,
+    val voiceActorImageUrl: String?,
+)
+
 /** Model domain anime yang dipakai seluruh UI (dipetakan dari Jikan atau dari database lokal). */
 data class Anime(
     val malId: Int,
@@ -39,6 +47,8 @@ data class Anime(
     val premiereYear: Int? = null,
     val premiereMonth: Int? = null,
     val premiereDay: Int? = null,
+    /** Karakter utama + pengisi suara (dari AniList); kosong jika tidak tersedia. */
+    val cast: List<CastMember> = emptyList(),
 ) {
     /** Hari tersisa sampai tayang perdana (null jika tanggal belum lengkap atau sudah lewat). */
     val daysUntilPremiere: Long?

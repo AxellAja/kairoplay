@@ -341,6 +341,10 @@ private fun DetailBody(
 
         item(key = "synopsis") { SynopsisCard(anime) }
 
+        if (anime.cast.isNotEmpty()) {
+            item(key = "cast") { CastRow(anime.cast) }
+        }
+
         item(key = "episodes-header") {
             EpisodesHeader(episodeCount = episodeCount, loading = episodesLoading, movie = anime.isMovie)
         }

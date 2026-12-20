@@ -72,6 +72,7 @@ data class AniMedia(
     val externalLinks: List<AniExternalLink>? = null,
     val bannerImage: String? = null,
     val popularity: Int? = null,
+    val characters: AniCharacterConnection? = null,
 )
 
 @Serializable
@@ -113,3 +114,24 @@ data class AniNextEpisode(
     val episode: Int? = null,
     val airingAt: Long? = null,
 )
+
+/** Daftar karakter (untuk baris "Karakter & Pengisi Suara" di halaman detail). */
+@Serializable
+data class AniCharacterConnection(val edges: List<AniCharacterEdge>? = null)
+
+@Serializable
+data class AniCharacterEdge(
+    val role: String? = null,
+    val node: AniCharacterNode? = null,
+    val voiceActors: List<AniCharacterNode>? = null,
+)
+
+/** Dipakai untuk karakter maupun pengisi suara (keduanya cuma butuh nama + satu gambar). */
+@Serializable
+data class AniCharacterNode(
+    val name: AniPersonName? = null,
+    val image: AniCover? = null,
+)
+
+@Serializable
+data class AniPersonName(val full: String? = null)

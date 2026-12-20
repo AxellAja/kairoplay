@@ -45,7 +45,24 @@ fun AniMedia.toDomain(latestEpisode: Int? = null, isNew: Boolean = false, airing
         premiereYear = startDate?.year,
         premiereMonth = startDate?.month,
         premiereDay = startDate?.day,
+        cast = toCastMembers(),
     )
+}
+
+/** Karakter utama (fallback: semua karakter jika tidak ada yang bertanda MAIN) + pengisi suara Jepang pertama. */
+private fun AniMedia.toCastMembers(): List<CastMember> {
+    val edges = characters?.edges.orEmpty()
+    val chosen = edges.filter { it.role == "MAIN" }.ifEmpty { edges }
+    return chosen.mapNotNull { edge ->
+        val name = edge.node?.name?.full?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val voiceActor = edge.voiceActors?.firstOrNull()
+        CastMember(
+            characterName = name,
+            characterImageUrl = edge.node.image?.large,
+            voiceActorName = voiceActor?.name?.full?.takeIf { it.isNotBlank() },
+            voiceActorImageUrl = voiceActor?.image?.large,
+        )
+    }.take(10)
 }
 
 /** Tautan streaming resmi dari AniList: hanya tipe STREAMING berskema https, satu per situs, maksimal 6. */
