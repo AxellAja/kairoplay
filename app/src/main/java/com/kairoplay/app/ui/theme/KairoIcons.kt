@@ -85,6 +85,7 @@ import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -191,6 +192,7 @@ object KairoIcons {
     val Puzzle: ImageVector = Icons.Rounded.Extension
     val Quiz: ImageVector = Icons.Rounded.Quiz
     val ChessBoard: ImageVector = Icons.Rounded.GridView
+    val Cards: ImageVector = Icons.Rounded.Style
     val Verified: ImageVector = Icons.Rounded.Verified
 
     /** Permata (diamond) digambar sendiri agar tidak bergantung pada ketersediaan ikon di pustaka. */

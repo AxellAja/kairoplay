@@ -83,6 +83,7 @@ fun ProfileScreen(
     onOpenGacha: () -> Unit,
     onOpenPublicProfile: () -> Unit,
     onOpenEditProfile: () -> Unit,
+    onOpenMinigame: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
     accountViewModel: AccountViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
@@ -199,6 +200,7 @@ fun ProfileScreen(
                             onOpenClan = onOpenClan,
                             onOpenPremium = onOpenPremium,
                             onOpenDonate = onOpenDonate,
+                            onOpenMinigame = onOpenMinigame,
                         )
                     }
 
@@ -581,12 +583,15 @@ private fun LinkList(
     onOpenClan: () -> Unit,
     onOpenPremium: () -> Unit,
     onOpenDonate: () -> Unit,
+    onOpenMinigame: () -> Unit,
 ) {
     GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), tintAlpha = 0.05f) {
         Column {
             LinkRow(icon = KairoIcons.Settings, title = "Pengaturan", onClick = onOpenSettings)
             LinkDivider()
             LinkRow(icon = KairoIcons.Diamond, title = "Dompet", onClick = onOpenWallet)
+            LinkDivider()
+            LinkRow(icon = KairoIcons.GameController, title = "Minigame", onClick = onOpenMinigame)
             LinkDivider()
             LinkRow(icon = KairoIcons.Clan, title = "Clan", subtitle = clanTag, onClick = onOpenClan)
             LinkDivider()

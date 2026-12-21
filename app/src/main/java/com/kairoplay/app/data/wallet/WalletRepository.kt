@@ -39,6 +39,15 @@ object WalletRules {
 
     /** Pengguna gratis dibatasi sekian komentar per hari; Premium tanpa batas. */
     const val FREE_COMMENTS_PER_DAY = 10
+
+    /** Saldo chip Minigame (Poker, Ludo, dll) untuk pengguna baru. Bukan uang asli, tidak bisa dibeli. */
+    const val STARTER_CHIPS = 2_000
+
+    /** Bonus chip gratis sekali klaim. */
+    const val CHIP_BONUS_AMOUNT = 500
+
+    /** Jeda antar klaim bonus chip gratis. */
+    const val CHIP_BONUS_COOLDOWN_MS = 4L * 60L * 60L * 1000L
 }
 
 data class WalletState(
@@ -47,6 +56,9 @@ data class WalletState(
     val streak: Int = 0,
     val lastClaimDay: Long = -1L,
     val lastClaimMs: Long = 0L,
+    /** Saldo chip Minigame (Poker, Ludo, dll) — bukan uang asli, tidak tersambung ke pembelian. */
+    val chips: Int = WalletRules.STARTER_CHIPS,
+    val lastChipClaimMs: Long = 0L,
 ) {
     /**
      * Klaim harian tersedia bila hari kalender sudah berganti sejak klaim terakhir.
@@ -56,6 +68,10 @@ data class WalletState(
         now: Long = System.currentTimeMillis(),
         today: Long = LocalDate.now().toEpochDay(),
     ): Boolean = today > lastClaimDay && now >= lastClaimMs
+
+    /** Sisa waktu (ms) sebelum bonus chip gratis berikutnya bisa diklaim; 0 = bisa klaim sekarang. */
+    fun chipBonusCooldownMs(now: Long = System.currentTimeMillis()): Long =
+        (lastChipClaimMs + WalletRules.CHIP_BONUS_COOLDOWN_MS - now).coerceAtLeast(0L)
 }
 
 enum class UnlockResult { UNLOCKED, ALREADY_UNLOCKED, NOT_ENOUGH_KEYS }
@@ -118,6 +134,8 @@ class WalletRepository(context: Context) {
             streak = p[STREAK] ?: 0,
             lastClaimDay = p[LAST_CLAIM_DAY] ?: -1L,
             lastClaimMs = p[LAST_CLAIM_MS] ?: 0L,
+            chips = p[CHIPS] ?: WalletRules.STARTER_CHIPS,
+            lastChipClaimMs = p[LAST_CHIP_CLAIM_MS] ?: 0L,
         )
     }.distinctUntilChanged()
 
@@ -276,6 +294,47 @@ class WalletRepository(context: Context) {
         return allowed
     }
 
+    /** Memotong chip Minigame untuk taruhan. Gagal (false) bila saldo kurang. */
+    suspend fun spendChips(amount: Int): Boolean {
+        if (amount <= 0) return false
+        var ok = false
+        store.edit { p ->
+            val chips = p[CHIPS] ?: WalletRules.STARTER_CHIPS
+            if (chips >= amount) {
+                p[CHIPS] = chips - amount
+                ok = true
+            }
+        }
+        return ok
+    }
+
+    /** Menambah chip Minigame (menang taruhan, hadiah, dll). */
+    suspend fun addChips(amount: Int) {
+        if (amount <= 0) return
+        store.edit { p ->
+            val chips = p[CHIPS] ?: WalletRules.STARTER_CHIPS
+            p[CHIPS] = (chips.toLong() + amount).coerceAtMost(WalletRules.MAX_BALANCE.toLong()).toInt()
+        }
+    }
+
+    /**
+     * Klaim bonus chip gratis bila jeda [WalletRules.CHIP_BONUS_COOLDOWN_MS] sejak klaim terakhir
+     * sudah lewat. Mengembalikan jumlah chip yang didapat, atau null bila masih dalam masa jeda.
+     */
+    suspend fun claimChipBonus(): Int? {
+        var granted: Int? = null
+        store.edit { p ->
+            val now = System.currentTimeMillis()
+            val last = p[LAST_CHIP_CLAIM_MS] ?: 0L
+            if (now - last < WalletRules.CHIP_BONUS_COOLDOWN_MS) return@edit
+            val chips = p[CHIPS] ?: WalletRules.STARTER_CHIPS
+            p[CHIPS] = (chips.toLong() + WalletRules.CHIP_BONUS_AMOUNT).coerceAtMost(WalletRules.MAX_BALANCE.toLong()).toInt()
+            p[LAST_CHIP_CLAIM_MS] = now
+            granted = WalletRules.CHIP_BONUS_AMOUNT
+        }
+        return granted
+    }
+
     /** Mengembalikan jatah komentar bila pengiriman ke server gagal. */
     suspend fun refundComment() {
         store.edit { p ->
@@ -299,5 +358,7 @@ class WalletRepository(context: Context) {
         val GRANTED_ORDERS = stringSetPreferencesKey("granted_orders")
         val COMMENT_DAY = longPreferencesKey("comment_day")
         val COMMENT_COUNT = intPreferencesKey("comment_count")
+        val CHIPS = intPreferencesKey("minigame_chips")
+        val LAST_CHIP_CLAIM_MS = longPreferencesKey("last_chip_claim_ms")
     }
 }

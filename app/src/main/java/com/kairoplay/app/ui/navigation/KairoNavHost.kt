@@ -34,6 +34,7 @@ import com.kairoplay.app.ui.leaderboard.LeaderboardScreen
 import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
+import com.kairoplay.app.ui.minigame.MinigameScreen
 import com.kairoplay.app.ui.player.PlayerScreen
 import com.kairoplay.app.ui.premium.DonateScreen
 import com.kairoplay.app.ui.premium.PremiumScreen
@@ -67,6 +68,12 @@ object Routes {
     const val BANNER_GACHA = "banner_gacha"
     const val PUBLIC_PROFILE = "public_profile"
     const val EDIT_PROFILE = "edit_profile"
+    const val MINIGAME = "minigame"
+    const val GAME_SUSUN_BALOK = "minigame/susun_balok"
+    const val GAME_CATUR = "minigame/catur"
+    const val GAME_LUDO = "minigame/ludo"
+    const val GAME_POKER = "minigame/poker"
+    const val GAME_TEBAK_ANIME = "minigame/tebak_anime"
 
     const val CHAT_PATTERN = "chat/{room}"
     fun chatGlobal(): String = "chat/global"
@@ -228,6 +235,7 @@ fun KairoNavHost(
                     onOpenGacha = { navController.navigate(Routes.BANNER_GACHA) { launchSingleTop = true } },
                     onOpenPublicProfile = { navController.navigate(Routes.PUBLIC_PROFILE) { launchSingleTop = true } },
                     onOpenEditProfile = { navController.navigate(Routes.EDIT_PROFILE) { launchSingleTop = true } },
+                    onOpenMinigame = { navController.navigate(Routes.MINIGAME) { launchSingleTop = true } },
                 )
             }
 
@@ -252,6 +260,54 @@ fun KairoNavHost(
                     onBack = { navController.popBackStack() },
                     onOpenShop = { navController.navigate(Routes.STYLE_SHOP) { launchSingleTop = true } },
                     onOpenGacha = { navController.navigate(Routes.BANNER_GACHA) { launchSingleTop = true } },
+                )
+            }
+
+            composable(Routes.MINIGAME) {
+                MinigameScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSusunBalok = { navController.navigate(Routes.GAME_SUSUN_BALOK) { launchSingleTop = true } },
+                    onOpenCatur = { navController.navigate(Routes.GAME_CATUR) { launchSingleTop = true } },
+                    onOpenLudo = { navController.navigate(Routes.GAME_LUDO) { launchSingleTop = true } },
+                    onOpenPoker = { navController.navigate(Routes.GAME_POKER) { launchSingleTop = true } },
+                    onOpenTebakAnime = { navController.navigate(Routes.GAME_TEBAK_ANIME) { launchSingleTop = true } },
+                )
+            }
+
+            // Game satu per satu akan menggantikan ComingSoonScreen ini begitu selesai dibuat.
+            composable(Routes.GAME_SUSUN_BALOK) {
+                ComingSoonScreen(
+                    title = "Susun Balok",
+                    onBack = { navController.popBackStack() },
+                    message = "Susun Balok sedang disiapkan dan akan segera hadir.",
+                )
+            }
+            composable(Routes.GAME_CATUR) {
+                ComingSoonScreen(
+                    title = "Catur",
+                    onBack = { navController.popBackStack() },
+                    message = "Catur sedang disiapkan dan akan segera hadir.",
+                )
+            }
+            composable(Routes.GAME_LUDO) {
+                ComingSoonScreen(
+                    title = "Ludo",
+                    onBack = { navController.popBackStack() },
+                    message = "Ludo sedang disiapkan dan akan segera hadir.",
+                )
+            }
+            composable(Routes.GAME_POKER) {
+                ComingSoonScreen(
+                    title = "Poker",
+                    onBack = { navController.popBackStack() },
+                    message = "Poker (chip, bukan uang asli) sedang disiapkan dan akan segera hadir.",
+                )
+            }
+            composable(Routes.GAME_TEBAK_ANIME) {
+                ComingSoonScreen(
+                    title = "Tebak Anime",
+                    onBack = { navController.popBackStack() },
+                    message = "Tebak Anime sedang disiapkan dan akan segera hadir.",
                 )
             }
 

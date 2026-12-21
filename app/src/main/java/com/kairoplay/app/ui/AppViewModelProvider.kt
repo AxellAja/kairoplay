@@ -18,6 +18,7 @@ import com.kairoplay.app.ui.home.HomeViewModel
 import com.kairoplay.app.ui.leaderboard.LeaderboardViewModel
 import com.kairoplay.app.ui.list.ListViewModel
 import com.kairoplay.app.ui.main.CatalogViewModel
+import com.kairoplay.app.ui.minigame.MinigameViewModel
 import com.kairoplay.app.ui.player.PlayerViewModel
 import com.kairoplay.app.ui.premium.PremiumViewModel
 import com.kairoplay.app.ui.premium.SocialInfoViewModel
@@ -183,6 +184,10 @@ object AppViewModelProvider {
         initializer {
             val container = kairoApp().container
             WalletViewModel(container.walletRepository, container.premiumRepository, container.rewardedAds)
+        }
+        initializer {
+            val container = kairoApp().container
+            MinigameViewModel(container.walletRepository)
         }
 
         initializer {

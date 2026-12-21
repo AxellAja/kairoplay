@@ -48,6 +48,9 @@ val DiamondColor = Color(0xFF5CC8FF)
 val KeyColor = Color(0xFFFFB84D)
 val KoinColor = Color(0xFFF2C94C)
 
+/** Warna chip Minigame (Poker/Ludo dkk) — bukan uang asli, jadi sengaja dibedakan dari diamond/koin. */
+val ChipColor = Color(0xFFFF6B6B)
+
 /** 1250 -> "1.250" */
 fun formatCount(value: Int): String = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(value)
 
