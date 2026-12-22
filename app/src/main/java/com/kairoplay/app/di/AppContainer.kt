@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.kairoplay.app.ads.RewardedAdManager
 import com.kairoplay.app.billing.PlayBilling
 import com.kairoplay.app.data.local.KairoDatabase
+import com.kairoplay.app.data.local.MinigameStatsStore
 import com.kairoplay.app.data.local.SettingsStore
 import com.kairoplay.app.data.remote.AniListSource
 import com.kairoplay.app.data.remote.NetworkModule
@@ -47,8 +48,11 @@ class AppContainer(context: Context) {
 
     val subscriptionRepository = SubscriptionRepository(database.subscriptionDao())
 
-    /** Dompet lokal (diamond, key, episode terbuka, klaim harian, masa Premium). */
+    /** Dompet lokal (diamond, key, episode terbuka, klaim harian, masa Premium, chip Minigame). */
     val walletRepository = WalletRepository(appContext)
+
+    /** Rekor skor lokal tiap Minigame. */
+    val minigameStats = MinigameStatsStore(appContext)
 
     val profileRepository = ProfileRepository(
         libraryDao = database.libraryDao(),

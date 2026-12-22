@@ -78,7 +78,7 @@ fun MinigameScreen(
                 title = "Susun Balok",
                 subtitle = "Tumpuk balok setinggi mungkin tanpa jatuh",
                 icon = KairoIcons.Puzzle,
-                available = false,
+                available = true,
                 onClick = onOpenSusunBalok,
             ),
             MiniGameEntry(

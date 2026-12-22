@@ -35,6 +35,7 @@ import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.minigame.MinigameScreen
+import com.kairoplay.app.ui.minigame.SusunBalokScreen
 import com.kairoplay.app.ui.player.PlayerScreen
 import com.kairoplay.app.ui.premium.DonateScreen
 import com.kairoplay.app.ui.premium.PremiumScreen
@@ -276,11 +277,7 @@ fun KairoNavHost(
 
             // Game satu per satu akan menggantikan ComingSoonScreen ini begitu selesai dibuat.
             composable(Routes.GAME_SUSUN_BALOK) {
-                ComingSoonScreen(
-                    title = "Susun Balok",
-                    onBack = { navController.popBackStack() },
-                    message = "Susun Balok sedang disiapkan dan akan segera hadir.",
-                )
+                SusunBalokScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.GAME_CATUR) {
                 ComingSoonScreen(

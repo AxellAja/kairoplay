@@ -1,0 +1,45 @@
+package com.kairoplay.app.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+private val Context.minigameStatsDataStore: DataStore<Preferences> by preferencesDataStore(name = "kairoplay_minigame_stats")
+
+/** Rekor skor lokal tiap minigame (Susun Balok, dan game lain menyusul). Disimpan di perangkat saja. */
+class MinigameStatsStore(context: Context) {
+
+    private val store = context.applicationContext.minigameStatsDataStore
+
+    private val prefs: Flow<Preferences> = store.data.catch { e ->
+        if (e is IOException) emit(emptyPreferences()) else throw e
+    }
+
+    val susunBalokBestScore: Flow<Int> = prefs.map { it[SUSUN_BALOK_BEST] ?: 0 }.distinctUntilChanged()
+
+    /** Simpan skor Susun Balok bila lebih tinggi dari rekor sebelumnya. Mengembalikan true bila rekor baru. */
+    suspend fun reportSusunBalokScore(score: Int): Boolean {
+        var isNewBest = false
+        store.edit { p ->
+            val best = p[SUSUN_BALOK_BEST] ?: 0
+            if (score > best) {
+                p[SUSUN_BALOK_BEST] = score
+                isNewBest = true
+            }
+        }
+        return isNewBest
+    }
+
+    private companion object {
+        val SUSUN_BALOK_BEST = intPreferencesKey("susun_balok_best_score")
+    }
+}
