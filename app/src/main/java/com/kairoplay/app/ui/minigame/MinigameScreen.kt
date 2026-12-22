@@ -92,7 +92,7 @@ fun MinigameScreen(
                 title = "Ludo",
                 subtitle = "Lempar dadu, kejar pulang 4 bidak",
                 icon = KairoIcons.Dice,
-                available = false,
+                available = true,
                 onClick = onOpenLudo,
             ),
             MiniGameEntry(

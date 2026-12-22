@@ -54,8 +54,21 @@ class MinigameStatsStore(context: Context) {
         return isNewBest
     }
 
+    val ludoWinCount: Flow<Int> = prefs.map { it[LUDO_WINS] ?: 0 }.distinctUntilChanged()
+
+    /** Catat satu kemenangan Ludo. Mengembalikan total kemenangan terbaru. */
+    suspend fun recordLudoWin(): Int {
+        var total = 0
+        store.edit { p ->
+            total = (p[LUDO_WINS] ?: 0) + 1
+            p[LUDO_WINS] = total
+        }
+        return total
+    }
+
     private companion object {
         val SUSUN_BALOK_BEST = intPreferencesKey("susun_balok_best_score")
         val TEBAK_ANIME_BEST = intPreferencesKey("tebak_anime_best_score")
+        val LUDO_WINS = intPreferencesKey("ludo_win_count")
     }
 }
