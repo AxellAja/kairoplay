@@ -106,7 +106,7 @@ fun MinigameScreen(
                 title = "Tebak Anime",
                 subtitle = "Tebak judul dari poster yang disamarkan",
                 icon = KairoIcons.Quiz,
-                available = false,
+                available = true,
                 onClick = onOpenTebakAnime,
             ),
         )

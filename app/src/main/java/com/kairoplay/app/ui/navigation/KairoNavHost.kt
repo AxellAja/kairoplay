@@ -36,6 +36,7 @@ import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.minigame.MinigameScreen
 import com.kairoplay.app.ui.minigame.SusunBalokScreen
+import com.kairoplay.app.ui.minigame.TebakAnimeScreen
 import com.kairoplay.app.ui.player.PlayerScreen
 import com.kairoplay.app.ui.premium.DonateScreen
 import com.kairoplay.app.ui.premium.PremiumScreen
@@ -301,11 +302,7 @@ fun KairoNavHost(
                 )
             }
             composable(Routes.GAME_TEBAK_ANIME) {
-                ComingSoonScreen(
-                    title = "Tebak Anime",
-                    onBack = { navController.popBackStack() },
-                    message = "Tebak Anime sedang disiapkan dan akan segera hadir.",
-                )
+                TebakAnimeScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.SETTINGS) {

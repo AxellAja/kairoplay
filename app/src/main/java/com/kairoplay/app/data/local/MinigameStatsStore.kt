@@ -39,7 +39,23 @@ class MinigameStatsStore(context: Context) {
         return isNewBest
     }
 
+    val tebakAnimeBestScore: Flow<Int> = prefs.map { it[TEBAK_ANIME_BEST] ?: 0 }.distinctUntilChanged()
+
+    /** Simpan skor Tebak Anime bila lebih tinggi dari rekor sebelumnya. Mengembalikan true bila rekor baru. */
+    suspend fun reportTebakAnimeScore(score: Int): Boolean {
+        var isNewBest = false
+        store.edit { p ->
+            val best = p[TEBAK_ANIME_BEST] ?: 0
+            if (score > best) {
+                p[TEBAK_ANIME_BEST] = score
+                isNewBest = true
+            }
+        }
+        return isNewBest
+    }
+
     private companion object {
         val SUSUN_BALOK_BEST = intPreferencesKey("susun_balok_best_score")
+        val TEBAK_ANIME_BEST = intPreferencesKey("tebak_anime_best_score")
     }
 }

@@ -20,6 +20,7 @@ import com.kairoplay.app.ui.list.ListViewModel
 import com.kairoplay.app.ui.main.CatalogViewModel
 import com.kairoplay.app.ui.minigame.MinigameViewModel
 import com.kairoplay.app.ui.minigame.SusunBalokViewModel
+import com.kairoplay.app.ui.minigame.TebakAnimeViewModel
 import com.kairoplay.app.ui.player.PlayerViewModel
 import com.kairoplay.app.ui.premium.PremiumViewModel
 import com.kairoplay.app.ui.premium.SocialInfoViewModel
@@ -193,6 +194,10 @@ object AppViewModelProvider {
         initializer {
             val container = kairoApp().container
             SusunBalokViewModel(container.minigameStats, container.walletRepository)
+        }
+        initializer {
+            val container = kairoApp().container
+            TebakAnimeViewModel(container.animeRepository, container.minigameStats, container.walletRepository)
         }
 
         initializer {
