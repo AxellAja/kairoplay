@@ -27,13 +27,13 @@ import com.kairoplay.app.ui.auth.AuthScreen
 import com.kairoplay.app.ui.chat.ChatScreen
 import com.kairoplay.app.ui.clan.ClanDetailScreen
 import com.kairoplay.app.ui.clan.ClanHubScreen
-import com.kairoplay.app.ui.components.ComingSoonScreen
 import com.kairoplay.app.ui.detail.DetailScreen
 import com.kairoplay.app.ui.history.HistoryScreen
 import com.kairoplay.app.ui.leaderboard.LeaderboardScreen
 import com.kairoplay.app.ui.list.ListKind
 import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
+import com.kairoplay.app.ui.minigame.ChessScreen
 import com.kairoplay.app.ui.minigame.LudoScreen
 import com.kairoplay.app.ui.minigame.MinigameScreen
 import com.kairoplay.app.ui.minigame.PokerScreen
@@ -278,16 +278,12 @@ fun KairoNavHost(
                 )
             }
 
-            // Game satu per satu akan menggantikan ComingSoonScreen ini begitu selesai dibuat.
+            // Semua game Minigame (Susun Balok, Catur, Ludo, Poker, Tebak Anime) sudah punya layar sendiri.
             composable(Routes.GAME_SUSUN_BALOK) {
                 SusunBalokScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.GAME_CATUR) {
-                ComingSoonScreen(
-                    title = "Catur",
-                    onBack = { navController.popBackStack() },
-                    message = "Catur sedang disiapkan dan akan segera hadir.",
-                )
+                ChessScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.GAME_LUDO) {
                 LudoScreen(onBack = { navController.popBackStack() })

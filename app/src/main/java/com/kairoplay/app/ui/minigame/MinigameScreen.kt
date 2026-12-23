@@ -85,7 +85,7 @@ fun MinigameScreen(
                 title = "Catur",
                 subtitle = "Catur klasik, lawan bot",
                 icon = KairoIcons.ChessBoard,
-                available = false,
+                available = true,
                 onClick = onOpenCatur,
             ),
             MiniGameEntry(
