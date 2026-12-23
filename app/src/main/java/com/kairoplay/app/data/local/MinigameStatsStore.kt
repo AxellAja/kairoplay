@@ -66,9 +66,22 @@ class MinigameStatsStore(context: Context) {
         return total
     }
 
+    val chessWinCount: Flow<Int> = prefs.map { it[CHESS_WINS] ?: 0 }.distinctUntilChanged()
+
+    /** Catat satu kemenangan Catur. Mengembalikan total kemenangan terbaru. */
+    suspend fun recordChessWin(): Int {
+        var total = 0
+        store.edit { p ->
+            total = (p[CHESS_WINS] ?: 0) + 1
+            p[CHESS_WINS] = total
+        }
+        return total
+    }
+
     private companion object {
         val SUSUN_BALOK_BEST = intPreferencesKey("susun_balok_best_score")
         val TEBAK_ANIME_BEST = intPreferencesKey("tebak_anime_best_score")
         val LUDO_WINS = intPreferencesKey("ludo_win_count")
+        val CHESS_WINS = intPreferencesKey("chess_win_count")
     }
 }
