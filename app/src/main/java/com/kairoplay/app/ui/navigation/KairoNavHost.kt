@@ -36,6 +36,7 @@ import com.kairoplay.app.ui.list.ListScreen
 import com.kairoplay.app.ui.main.MainScreen
 import com.kairoplay.app.ui.minigame.LudoScreen
 import com.kairoplay.app.ui.minigame.MinigameScreen
+import com.kairoplay.app.ui.minigame.PokerScreen
 import com.kairoplay.app.ui.minigame.SusunBalokScreen
 import com.kairoplay.app.ui.minigame.TebakAnimeScreen
 import com.kairoplay.app.ui.player.PlayerScreen
@@ -292,11 +293,7 @@ fun KairoNavHost(
                 LudoScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.GAME_POKER) {
-                ComingSoonScreen(
-                    title = "Poker",
-                    onBack = { navController.popBackStack() },
-                    message = "Poker (chip, bukan uang asli) sedang disiapkan dan akan segera hadir.",
-                )
+                PokerScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.GAME_TEBAK_ANIME) {
                 TebakAnimeScreen(onBack = { navController.popBackStack() })

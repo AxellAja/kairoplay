@@ -99,7 +99,7 @@ fun MinigameScreen(
                 title = "Poker",
                 subtitle = "Texas Hold'em pakai chip, bukan uang asli",
                 icon = KairoIcons.Cards,
-                available = false,
+                available = true,
                 onClick = onOpenPoker,
             ),
             MiniGameEntry(
